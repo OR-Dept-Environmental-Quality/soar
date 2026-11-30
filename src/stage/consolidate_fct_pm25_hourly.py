@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.transformers.sample_hourly import transform_aqs_sample_hourly_for_year
-from envista.transformers.transform_env_hourly import transform_env_sample_for_year
+from envista.stagers.stage_env import select_transformed_env
 
 # PM2.5 parameter codes to pull from AQS sample files
 _PM25_PARAM_CODES = ["88101", "88502"]
@@ -75,8 +75,7 @@ def _assign_priority(df: pd.DataFrame) -> "pd.Series[int]":
 def consolidate_pm25_hourly_for_year(
     year: str,
     raw_sample_dir: Path,
-    raw_env_sample_dir: Path,
-    unique_monitors: pd.DataFrame,
+    trans_sample_dir: Path,
 ) -> pd.DataFrame:
     """Consolidate PM2.5 hourly records for a given year.
 
@@ -87,9 +86,7 @@ def consolidate_pm25_hourly_for_year(
     Args:
         year: Four-digit year string.
         raw_sample_dir: Directory containing raw AQS sample CSV files.
-        raw_env_sample_dir: Directory containing raw Envista hourly CSV files.
-        unique_monitors: DataFrame with ``station_id`` and ``stations_tag``
-            columns used to map Envista station IDs to site codes.
+        trans_sample_dir: Directory containing transformed Envista hourly CSV files.
 
     Returns:
         Consolidated DataFrame. Empty DataFrame if no data is available.
@@ -99,8 +96,8 @@ def consolidate_pm25_hourly_for_year(
         year, raw_sample_dir, parameter_codes=_PM25_PARAM_CODES
     )
 
-    print(f"  [PM2.5 hourly] Transforming Envista hourly data for {year}...")
-    env_df = transform_env_sample_for_year(year, raw_env_sample_dir, unique_monitors)
+    print(f"  [PM2.5 hourly] Selecting transformed Envista sample data for {year}...")
+    env_df = select_transformed_env(trans_sample_dir, "sample", "pm25", year)
 
     frames = [df for df in (aqs_df, env_df) if not df.empty]
 
@@ -145,17 +142,13 @@ def consolidate_pm25_hourly_for_year(
     return result
 
 
-def run_consolidation(unique_monitors: pd.DataFrame) -> None:
-    """Run PM2.5 hourly consolidation for all configured years.
+def run_consolidation() -> None:
+    """Run PM2.5 hourly consolidation for all configured years."""
 
-    Args:
-        unique_monitors: DataFrame with ``station_id`` and ``stations_tag``
-            columns (loaded from raw Envista monitors CSV by the pipeline runner).
-    """
     print("Starting PM2.5 Hourly Consolidation Pipeline")
 
     raw_sample_dir = config.RAW_AQS_SAMPLE
-    raw_env_sample_dir = config.RAW_ENV_SAMPLE
+    trans_sample_dir = config.TRANS_SAMPLE
 
     if not raw_sample_dir.exists():
         print(f"AQS sample directory not found: {raw_sample_dir}")
@@ -173,7 +166,7 @@ def run_consolidation(unique_monitors: pd.DataFrame) -> None:
         print(f"\nConsolidating PM2.5 hourly for year {year_str}...")
 
         consolidated_df = consolidate_pm25_hourly_for_year(
-            year_str, raw_sample_dir, raw_env_sample_dir, unique_monitors
+            year_str, raw_sample_dir, trans_sample_dir
         )
 
         if consolidated_df.empty:
@@ -194,13 +187,4 @@ def run_consolidation(unique_monitors: pd.DataFrame) -> None:
 
 
 if __name__ == "__main__":
-    import pandas as _pd
-
-    _monitors_path = config.RAW_ENV_MONITORS / "envista_stations_monitors.csv"
-    if not _monitors_path.exists():
-        raise FileNotFoundError(f"Monitors file not found: {_monitors_path}")
-
-    _monitors = _pd.read_csv(_monitors_path)
-    _unique_monitors = _monitors[["station_id", "stations_tag"]].drop_duplicates()
-
-    run_consolidation(_unique_monitors)
+    run_consolidation()
