@@ -1,7 +1,4 @@
-"""Pytest configuration for local package imports.
-
-This prepends the repository `src` directory to sys.path so tests can import
-the `soar` package without installing it into the environment.
+"""Pytest configuration for environment defaults.
 
 Environment variable stubs are set before any src import so that config.py
 (which requires BDATE, EDATE, and DATAREPO_ROOT at module load time) does not
@@ -10,12 +7,7 @@ present in the environment take precedence via os.environ.setdefault().
 """
 
 import os
-import sys
 import tempfile
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
 
 # Provide safe defaults so config.py can be imported in unit-test contexts.
 # These are only used when the variables are not already set in the environment.

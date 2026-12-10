@@ -20,6 +20,21 @@ from envista.transformers.calculate_aqi import (
 )
 
 
+def _pm25_catalog() -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "group_store": "pm25",
+                "aqs_parameter_code": "88101",
+                "aqs_parameter": "PM2.5",
+                "aqs_method_code": "X",
+                "aqs_method": "Envista",
+                "aqs_units": "Micrograms/cubic meter (LC)",
+            }
+        ]
+    )
+
+
 class TestDateFormatStandardization:
     """Test suite for date format standardization in transform_env_daily."""
 
@@ -59,11 +74,11 @@ class TestDateFormatStandardization:
         df_monitors = self._create_sample_monitors()
         
         # Write to temp file
-        input_file = tmp_path / "test_data.csv"
+        input_file = tmp_path / "env_daily_pm25_2024.csv"
         df_envista.to_csv(input_file, index=False)
         
         # Transform the data
-        result = transform_env_daily("2024", [input_file], df_monitors)
+        result = transform_env_daily([input_file], df_monitors, _pm25_catalog())
         
         # Verify date_local column has YYYY-MM-DD format
         assert "date_local" in result.columns
@@ -104,10 +119,10 @@ class TestDateFormatStandardization:
         )
         df_monitors = self._create_sample_monitors()
         
-        input_file = tmp_path / "test_data_tz.csv"
+        input_file = tmp_path / "env_daily_pm25_2024.csv"
         df_envista.to_csv(input_file, index=False)
         
-        result = transform_env_daily("2024", [input_file], df_monitors)
+        result = transform_env_daily([input_file], df_monitors, _pm25_catalog())
         
         # All dates should be in YYYY-MM-DD format (timezone stripped)
         for date in result["date_local"].dropna():
@@ -137,10 +152,10 @@ class TestDateFormatStandardization:
         )
         df_monitors = self._create_sample_monitors()
         
-        input_file = tmp_path / "test_data_multi.csv"
+        input_file = tmp_path / "env_daily_pm25_2024.csv"
         df_envista.to_csv(input_file, index=False)
         
-        result = transform_env_daily("2024", [input_file], df_monitors)
+        result = transform_env_daily([input_file], df_monitors, _pm25_catalog())
         
         # Verify each converted date matches expected value
         expected_dates = [
@@ -382,10 +397,10 @@ class TestDateFormatAndAQIIntegration:
             "stations_tag": ["TEST_SITE"],
         })
         
-        input_file = tmp_path / "integration_test.csv"
+        input_file = tmp_path / "env_daily_pm25_2024.csv"
         df_envista.to_csv(input_file, index=False)
         
-        result = transform_env_daily("2024", [input_file], df_monitors)
+        result = transform_env_daily([input_file], df_monitors, _pm25_catalog())
         
         # Verify dates are standardized
         assert all(len(date) == 10 for date in result["date_local"])

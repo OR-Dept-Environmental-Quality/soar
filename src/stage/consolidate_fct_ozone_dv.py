@@ -19,16 +19,15 @@ Output: staged/fct_ozone_dv/fct_ozone_dv.csv  (all sites, all years, one file)
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # Ozone NAAQS standard (ppm)
 OZONE_NAAQS_PPM = 0.070

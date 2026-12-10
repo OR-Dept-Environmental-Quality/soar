@@ -6,16 +6,13 @@ to the staged layer for analytical use.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 from stage.consolidate_dim_sites import run_consolidation as run_dim_sites
 from stage.consolidate_dim_pollutant import run_consolidation as run_dim_pollutant
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     """Run both dimension table staging pipelines."""

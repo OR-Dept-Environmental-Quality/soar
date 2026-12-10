@@ -18,7 +18,6 @@ from pathlib import Path
 import pandas as pd
 
 # Add src directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
 # Import after path is set
 import config

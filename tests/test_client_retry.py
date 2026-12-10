@@ -36,12 +36,12 @@ def test_circuit_opens_after_consecutive_server_errors(tmp_path, monkeypatch):
         _client, "_health_path", lambda: str(tmp_path / "aqs_health.json")
     )
 
-    # responses: 500, 500, 500, 500, 500 (threshold default 5)
-    responses = [DummyResp(500) for _ in range(6)]
+    # Six retries require seven server-error responses before the request fails.
+    responses = [DummyResp(500) for _ in range(7)]
     session = DummySession(responses)
 
     # first call should raise after retries and increment failures
-    with pytest.raises(Exception):
+    with pytest.raises(RuntimeError):
         _client.fetch_json(session, "https://example.invalid/api")
 
     # circuit should now be open

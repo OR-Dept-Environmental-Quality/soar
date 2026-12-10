@@ -10,18 +10,15 @@ Output: soar/staged/fct_toxics_sample_YYYY.csv files
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import List
 
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def consolidate_toxics_sample_for_year(year: str, transform_dir: Path) -> pd.DataFrame:
     """Consolidate toxics sample data for a specific year.

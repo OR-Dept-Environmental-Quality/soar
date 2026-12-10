@@ -7,21 +7,18 @@ to the transform layer.
 
 from __future__ import annotations
 
-import sys
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.transformers.monitors import transform_monitors
 from aqs.transformers.monitor_region import add_monitor_regions
 from loaders.filesystem import write_csv
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def run():
     """Run the Oregon monitors transformation pipeline."""

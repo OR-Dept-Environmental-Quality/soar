@@ -26,6 +26,7 @@ classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Information Analysis",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -59,17 +60,20 @@ soar-run-aqs-service = "pipelines.aqs.run_aqs_service:run"
 soar-run-trv-only = "pipelines.aqs.run_trv_only:main"
 
 [project.urls]
-Homepage = "https://github.com/OR-Dept-Environmental-Quality/soar_pipeline"
-Repository = "https://github.com/OR-Dept-Environmental-Quality/soar_pipeline"
-Issues = "https://github.com/OR-Dept-Environmental-Quality/soar_pipeline/issues"
-Documentation = "https://github.com/OR-Dept-Environmental-Quality/soar_pipeline#readme"
+Homepage = "https://github.com/OR-Dept-Environmental-Quality/soar"
+Repository = "https://github.com/OR-Dept-Environmental-Quality/soar"
+Issues = "https://github.com/OR-Dept-Environmental-Quality/soar/issues"
+Documentation = "https://github.com/OR-Dept-Environmental-Quality/soar#readme"
 
 [tool.setuptools]
 zip-safe = false
 include-package-data = true
+package-dir = {"" = "src", "pipelines" = "pipelines"}
+py-modules = ["config", "logging_config", "utils"]
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["aqs*", "envista*", "loaders*", "schemas*", "stage*", "pipelines*"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]

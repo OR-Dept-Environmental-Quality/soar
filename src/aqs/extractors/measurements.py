@@ -105,7 +105,11 @@ def fetch_samples_by_state(
 
 
 def fetch_samples_for_parameter(
-    parameter_code: str, bdate: date, edate: date, state_fips: str
+    parameter_code: str,
+    bdate: date,
+    edate: date,
+    state_fips: str,
+    session=None,
 ) -> pd.DataFrame:
     """Fetch sample data for a parameter and return a single concatenated DataFrame.
 

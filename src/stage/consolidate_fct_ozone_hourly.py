@@ -8,16 +8,15 @@ Output: staged/fct_ozone_hourly/fct_ozone_hourly_{year}.csv
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.transformers.sample_hourly import transform_aqs_sample_hourly_for_year
+
+ROOT = Path(__file__).resolve().parents[2]
 
 _OZONE_PARAM_CODES = ["44201"]
 

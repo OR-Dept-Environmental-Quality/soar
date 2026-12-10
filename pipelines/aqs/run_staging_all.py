@@ -9,12 +9,8 @@ Output: All staged fact and dimension tables in soar/staged/
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import pandas as pd
 
@@ -29,6 +25,7 @@ from stage.consolidate_fct_ozone_hourly import run_consolidation as run_ozone_ho
 from stage.consolidate_fct_ozone_dv import run_consolidation as run_ozone_dv
 from stage.consolidate_fct_pm25_dv import run_consolidation as run_pm25_dv
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def run_all_staging():
     """Run all staging consolidation pipelines."""

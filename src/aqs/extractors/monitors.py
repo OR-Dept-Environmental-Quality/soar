@@ -102,10 +102,28 @@ def fetch_aqs_response(api_url: str) -> pd.DataFrame:
         return pd.DataFrame()
 
 
+def fetch_monitors(
+    parameter_code_list: list[str],
+    start_date: date | str,
+    end_date: date | str,
+    state_fips: str = "41",
+) -> pd.DataFrame:
+    """Fetch monitor records for the requested parameters and date range."""
+    frames = [
+        fetch_aqs_response(url)
+        for url in build_aqs_requests(
+            parameter_code_list, start_date, end_date, state_fips
+        )
+    ]
+    frames = [frame for frame in frames if not frame.empty]
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+
 def build_aqs_requests(
     parameter_code_list: list[str],
     start_date: date | str,
     end_date: date | str,
+    state_fips: str = "41",
 ) -> List[str]:
     """Return a list of AQS monitor request URLs split by calendar year.
 
@@ -135,7 +153,7 @@ def build_aqs_requests(
                 "param": parameter_code,
                 "bdate": b,
                 "edate": e,
-                "state": "41"
+                "state": state_fips,
             }
             url = f"https://aqs.epa.gov/data/api/monitors/byState?{urlencode(params)}"
             urls.append(url)

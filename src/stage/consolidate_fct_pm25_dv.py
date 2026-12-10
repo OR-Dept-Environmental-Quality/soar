@@ -35,16 +35,15 @@ Output: staged/fct_pm25_dv/fct_pm25_dv.csv  (all sites, all years, one file)
 from __future__ import annotations
 
 import math
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # PM2.5 NAAQS standards
 PM25_ANNUAL_NAAQS_UGM3 = 9.0   # µg/m³

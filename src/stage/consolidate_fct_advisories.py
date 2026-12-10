@@ -9,14 +9,13 @@ Output: stages/fct_air_quality_advisories/fct_air_quality_advisories_{year}.csv
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 _STANDARD_COLUMNS = [
     'start_date','end_date','pollutant_source', 'county',

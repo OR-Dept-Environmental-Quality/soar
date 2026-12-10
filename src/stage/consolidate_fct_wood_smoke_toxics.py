@@ -14,15 +14,14 @@ Output: staged/fct_wood_smoke_toxics/fct_wood_smoke_toxics_{year}.csv
 """ 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 #AQS parameter codes for wood smoke pollutants of interest
 _WOOD_SMOKE_PARAM_CODES = [

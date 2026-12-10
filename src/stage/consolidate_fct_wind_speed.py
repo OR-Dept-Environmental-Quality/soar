@@ -10,15 +10,14 @@ Outout: staged/fct_wind_speed/fct_wind_speed_{year}.csv
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.transformers.sample_hourly import transform_aqs_sample_hourly_for_year
+
+ROOT = Path(__file__).resolve().parents[2]
 
 _WIND_SPEED_PARAM_CODES = ['61103']
 
