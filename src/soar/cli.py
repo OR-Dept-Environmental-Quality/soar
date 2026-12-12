@@ -6,6 +6,7 @@ import argparse
 import runpy
 import sys
 
+from soar.settings import Settings, activate
 
 PIPELINES = {
     name: f"soar.pipelines.{service}.run_{name}"
@@ -56,6 +57,30 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     module = PIPELINES[args.name]
     forwarded = args.args[1:] if args.args[:1] == ["--"] else args.args
+    settings_parser = argparse.ArgumentParser(add_help=False)
+    settings_parser.add_argument("--input-root")
+    settings_parser.add_argument("--output-root")
+    settings_parser.add_argument("--shared-root")
+    settings_parser.add_argument("--bdate")
+    settings_parser.add_argument("--edate")
+    publishing = settings_parser.add_mutually_exclusive_group()
+    publishing.add_argument("--publish", dest="publish", action="store_true", default=None)
+    publishing.add_argument("--no-publish", dest="publish", action="store_false")
+    options, forwarded = settings_parser.parse_known_args(forwarded)
+    settings = Settings.load(vars(options))
+    extraction = args.name in {"metadata", "monitors", "qualifiers_toxics", "env_service"}
+    if args.name == "aqs_service":
+        service_parser = argparse.ArgumentParser(add_help=False)
+        service_parser.add_argument("--services")
+        selected, _ = service_parser.parse_known_args(forwarded)
+        import os
+        services = (selected.services or os.getenv("AQS_SERVICES", "sample,annual,daily")).split(",")
+        extraction = any(service.strip() in {"sample", "annual", "daily"} for service in services)
+    settings.validate_run(extract=extraction)
+    settings.describe()
+    activate(settings)
+    from soar import config
+    config.configure(settings)
     previous_argv = sys.argv
     try:
         sys.argv = [module, *forwarded]

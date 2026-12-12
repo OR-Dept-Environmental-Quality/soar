@@ -30,7 +30,7 @@ def run():
 
     # Input path (raw monitors)
     input_path = (
-        config.ROOT / "raw" / "aqs" / "monitors" / "oregon_monitors_2005_2025.csv"
+        config.RAW_AQS_MONITORS / "oregon_monitors_2005_2025.csv"
     )
 
     if not input_path.exists():
@@ -73,4 +73,6 @@ def run():
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run()

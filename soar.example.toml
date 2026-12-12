@@ -1,0 +1,8 @@
+# Copy to soar.toml and set paths appropriate to your machine.
+# Roots must already exist. Omit input_root to use output_root.
+output_root = "~/soar_output"
+# input_root = "~/soar_output"
+# shared_root = "C:/path/to/shared/data"
+bdate = 2005-01-01
+edate = 2025-12-31
+publish = false

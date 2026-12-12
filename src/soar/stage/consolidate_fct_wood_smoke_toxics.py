@@ -105,4 +105,6 @@ def run_consolidation() -> None:
     print(f"Processed {years_processed} years with {total_records} total records")
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run_consolidation()

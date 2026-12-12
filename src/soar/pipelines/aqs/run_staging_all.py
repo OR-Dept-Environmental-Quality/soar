@@ -170,5 +170,7 @@ def run_all_staging():
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     if not run_all_staging():
         sys.exit(1)
