@@ -164,6 +164,9 @@ soar-run-aqs-service
 
 ## Common Issues & Solutions
 
+For offline replay and frozen-output validation without changing either data
+repository, see the [baseline checker](tools/baseline/README.md).
+
 1. **"python not found"**
    - Check if Python is in your PATH
    - Try running `py` instead of `python`
