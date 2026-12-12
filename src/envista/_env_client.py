@@ -13,7 +13,7 @@ from collections import deque
 from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
 from threading import Lock
-from typing import Optional
+from typing import Any, Optional
 
 import requests
 
@@ -195,7 +195,7 @@ def _sleep_backoff(attempt: int, retry_after: Optional[int] = None) -> None:
     time.sleep(wait)
 
 
-def fetch_json(session: requests.Session, url: str) -> dict:
+def fetch_json(session: requests.Session, url: str) -> Any:
     """Fetch JSON with Retry-After and circuit-breaker awareness.
 
     Implements retry logic with exponential backoff and respects Retry-After headers.
@@ -206,7 +206,7 @@ def fetch_json(session: requests.Session, url: str) -> dict:
         url: URL to fetch
 
     Returns:
-        Parsed JSON response as dictionary
+        Parsed JSON response, or None for HTTP 204 No Content.
 
     Raises:
         RuntimeError: If circuit breaker is open
@@ -232,6 +232,8 @@ def fetch_json(session: requests.Session, url: str) -> dict:
             resp.raise_for_status()
             # success -> reset circuit
             _reset_circuit()
+            if resp.status_code == 204:
+                return None
             return resp.json()
         except requests.exceptions.RequestException as exc:
             last_exc = exc
