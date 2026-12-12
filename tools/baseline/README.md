@@ -10,7 +10,7 @@ GeoPandas for the monitor transform (`pip install -e ".[baseline]"` for the
 development venv). For a dependencies-only venv, install the runtime dependencies
 and the `baseline` extra's dependencies from `pyproject.toml` without installing SOAR.
 `--python` selects that interpreter; the worker uses `PYTHONPATH` to import
-`src` and `pipelines` from `--checkout` (default: this repository).
+`src/soar` and its packaged pipelines from `--checkout` (default: this repository).
 
 First confirm the output boundary without writing anything:
 
@@ -31,7 +31,7 @@ output folder. Nothing is deleted or overwritten.
 
 Each fresh run copies frozen raw inputs, regenerates monitors, AQS TRV, AQS AQI
 daily, and Envista sample/daily transforms, then runs the nine stages in
-`run_staging_all`. Dates default to the frozen run's `2005-01-01` through
+`soar run staging_all` from its output folder (outside the checkout). Dates default to the frozen run's `2005-01-01` through
 `2027-01-01`; use `--bdate` and `--edate` for other references.
 
 `report.json` passes only when both reruns are byte-identical, both match

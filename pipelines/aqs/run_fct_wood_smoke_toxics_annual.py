@@ -1,20 +1,3 @@
-""" Pipeline to run wood smoke toxics annual staging.
-
-Entry point that filters the staged toxics annual fact table down to wood smoke toxics parameters and writes the result to a new fact table.
-"""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-
-from stage.consolidate_fct_wood_smoke_toxics_annual import run_consolidation #Pulls in the run_consolidation function from the consolidate_fct_wood_smoke_toxics module
-
-ROOT = Path(__file__).resolve().parents[2]
-
-def main(): #run the wood smoke toxics consolidation pipeline
-    print("Running Wood Smoke Toxics Annual Consolidation Pipeline")
-    run_consolidation()
-
+from runpy import run_module
 if __name__ == "__main__":
-        main()
+    run_module("soar.pipelines.aqs.run_fct_wood_smoke_toxics_annual", run_name="__main__")

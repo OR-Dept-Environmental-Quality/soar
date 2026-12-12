@@ -1,25 +1,3 @@
-"""Pipeline runner for ozone hourly staging.
-
-Runs the ozone hourly consolidation pipeline which transforms AQS (44201)
-hourly sample records into annual staged fact tables at:
-
-    staged/fct_ozone_hourly/fct_ozone_hourly_{year}.csv
-"""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-
-from stage.consolidate_fct_ozone_hourly import run_consolidation
-
-ROOT = Path(__file__).resolve().parents[2]
-
-def main() -> None:
-    """Run the ozone hourly staging pipeline."""
-    print("Starting Ozone Hourly Staging Pipeline")
-    run_consolidation()
-
-
+from runpy import run_module
 if __name__ == "__main__":
-    main()
+    run_module("soar.pipelines.aqs.run_fct_ozone_hourly", run_name="__main__")

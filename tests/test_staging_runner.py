@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from pipelines.aqs import run_staging_all
+from soar.pipelines.aqs import run_staging_all
 
 
 STEPS = (

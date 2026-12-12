@@ -60,8 +60,8 @@ def preflight(output: Path, baseline: Path, original: Path, checkout: Path) -> t
             raise FileNotFoundError(baseline / "raw" / directory)
     for path in (
         baseline / "baseline_commit.txt",
-        checkout / "src" / "config.py",
-        checkout / "pipelines" / "aqs" / "run_staging_all.py",
+        checkout / "src" / "soar" / "config.py",
+        checkout / "src" / "soar" / "pipelines" / "aqs" / "run_staging_all.py",
     ):
         if not path.is_file():
             raise FileNotFoundError(path)
@@ -135,18 +135,18 @@ def worker(output: Path, checkout: Path, baseline: Path, original: Path) -> None
     (output / "tmp").mkdir()
     sys.addaudithook(WriteBoundary(output))
 
-    import config
-    from pipelines.aqs import run_monitors_transform, run_aqi_daily_transform
-    from pipelines.aqs.run_aqs_service import run_transform_service
-    from pipelines.envista import run_env_transform
-    from pipelines.aqs import run_staging_all
+    from soar import config
+    from soar.pipelines.aqs import run_monitors_transform, run_aqi_daily_transform
+    from soar.pipelines.aqs.run_aqs_service import run_transform_service
+    from soar.pipelines.envista import run_env_transform
+    from soar import cli
 
     if config.ROOT.resolve() != output:
         raise RuntimeError(f"Wrong output root: {config.ROOT}")
-    if Path(config.__file__).resolve() != checkout / "src" / "config.py":
+    if Path(config.__file__).resolve() != checkout / "src" / "soar" / "config.py":
         raise RuntimeError("config was not imported from the selected checkout")
-    if not Path(run_staging_all.__file__).resolve().is_relative_to(checkout / "pipelines"):
-        raise RuntimeError("Pipelines were not imported from the selected checkout")
+    if Path(cli.__file__).resolve() != checkout / "src" / "soar" / "cli.py":
+        raise RuntimeError("CLI was not imported from the selected checkout")
     for name, run in (
         ("monitor transform", run_monitors_transform.run),
         ("AQS TRV transforms", run_transform_service),
@@ -156,8 +156,12 @@ def worker(output: Path, checkout: Path, baseline: Path, original: Path) -> None
         print(f"STEP: {name}", flush=True)
         run()
     print("STEP: run_staging_all", flush=True)
-    if not run_staging_all.run_all_staging():
-        raise RuntimeError("Staging failed")
+    previous_directory = Path.cwd()
+    try:
+        os.chdir(output)
+        cli.main(["run", "staging_all"])
+    finally:
+        os.chdir(previous_directory)
 
 
 def save_json(path: Path, value: dict) -> None:
