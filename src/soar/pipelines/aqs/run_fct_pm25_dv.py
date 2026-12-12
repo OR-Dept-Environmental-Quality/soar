@@ -18,4 +18,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     main()

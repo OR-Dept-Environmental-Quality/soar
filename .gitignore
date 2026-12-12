@@ -103,6 +103,7 @@ celerybeat.pid
 
 # Environments
 .env
+soar.toml
 .venv
 env/
 venv/

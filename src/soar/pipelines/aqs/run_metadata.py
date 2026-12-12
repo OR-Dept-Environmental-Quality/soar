@@ -29,6 +29,7 @@ STAGED_CSV = config.STAGED / "monitors_staged.csv"
 
 def run() -> None:
     """Execute the metadata (monitors) pipeline end-to-end."""
+    config.validate_run(extract=True)
     config.ensure_dirs(config.RAW_AQS_MONITORS, config.TRANS_MONITORS, config.STAGED)
     config.set_aqs_credentials()
 
@@ -169,4 +170,6 @@ def _sanitize_filename(name: str, max_len: int = 80) -> str:
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run()

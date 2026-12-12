@@ -16,4 +16,6 @@ def main(): #run the wood smoke toxics consolidation pipeline
     run_consolidation()
 
 if __name__ == "__main__":
-        main()
+    from soar import config
+    config.validate_run()
+    main()

@@ -20,6 +20,7 @@ from soar.aqs.extractors.measurements import write_qualifiers_for_toxics
 
 def run_qualifiers_toxics():
     """Run the toxics qualifiers extraction pipeline."""
+    config.validate_run(extract=True)
     print("🚀 Starting Toxics Qualifiers Extraction Pipeline")
 
     # Use the same date range as other AQS extractions
@@ -54,4 +55,6 @@ def run_qualifiers_toxics():
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run_qualifiers_toxics()

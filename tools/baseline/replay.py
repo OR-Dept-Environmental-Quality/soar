@@ -193,7 +193,7 @@ def run_checks(args) -> bool:
     save_json(output / "protected_before.json", before)
     runs = []
     try:
-        for number in (1, 2):
+        for number in range(1, getattr(args, "runs", 2) + 1):
             run_root = output / f"run_{number}"
             run_root.mkdir()
             runs.append(run_root)
@@ -201,6 +201,11 @@ def run_checks(args) -> bool:
             for directory in RAW_DIRS:
                 shutil.copytree(baseline / "raw" / directory, run_root / "raw" / directory)
             env = os.environ.copy()
+            for name in (
+                "SOAR_INPUT_ROOT", "INPUT_ROOT", "SOAR_OUTPUT_ROOT", "OUTPUT_ROOT",
+                "SOAR_SHARED_ROOT", "SHARED_ROOT", "SOAR_PUBLISH", "SOAR_BDATE", "SOAR_EDATE",
+            ):
+                env.pop(name, None)
             env.update(
                 PYTHONPATH=os.pathsep.join((str(checkout), str(checkout / "src"))),
                 PYTHONDONTWRITEBYTECODE="1",
@@ -233,10 +238,11 @@ def run_checks(args) -> bool:
                     stderr=subprocess.STDOUT,
                     check=True,
                 )
-        print("Comparing two reruns and the saved answer key...", flush=True)
-        report["reruns"] = compare_staged(
-            runs[0] / "staged", runs[1] / "staged", args.tolerance, exact=True
-        )
+        print("Comparing replay outputs and the saved answer key...", flush=True)
+        if len(runs) == 2:
+            report["reruns"] = compare_staged(
+                runs[0] / "staged", runs[1] / "staged", args.tolerance, exact=True
+            )
         report["reference"] = [
             compare_staged(run / "staged", baseline / "staged_reference", args.tolerance)
             for run in runs
@@ -249,8 +255,8 @@ def run_checks(args) -> bool:
             tree: before[tree] == after[tree] for tree in before
         }
         report["ok"] = (
-            report.get("reruns", {}).get("ok", False)
-            and len(report.get("reference", [])) == 2
+            (len(runs) == 1 or report.get("reruns", {}).get("ok", False))
+            and len(report.get("reference", [])) == getattr(args, "runs", 2)
             and all(item["ok"] for item in report.get("reference", []))
             and all(report["protected_unchanged"].values())
         )
@@ -270,6 +276,7 @@ def main() -> int:
     parser.add_argument("--edate", default="2027-01-01")
     parser.add_argument("--tolerance", type=Decimal, default=Decimal("1e-9"))
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--runs", type=int, choices=(1, 2), default=2)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:

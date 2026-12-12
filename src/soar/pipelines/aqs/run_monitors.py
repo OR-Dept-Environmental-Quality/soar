@@ -17,6 +17,7 @@ from soar.loaders.filesystem import write_csv
 
 def run():
     """Run the Oregon monitors extraction pipeline."""
+    config.validate_run(extract=True)
     print("🚀 Starting Oregon Monitors Extraction Pipeline")
     print(f"📅 Date: {date.today()}")
 
@@ -51,4 +52,6 @@ def run():
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run()
