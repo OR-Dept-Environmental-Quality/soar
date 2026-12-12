@@ -43,6 +43,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+baseline = [
+    "geopandas>=0.14.0",
+]
 dev = [
     "ruff>=0.1.0",
     "black>=23.0.0",
