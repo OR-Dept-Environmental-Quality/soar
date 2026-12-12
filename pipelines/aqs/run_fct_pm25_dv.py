@@ -6,14 +6,12 @@ per EPA 40 CFR Part 50 Appendix N.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 from stage.consolidate_fct_pm25_dv import run_consolidation
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def main() -> None:
     """Run the PM2.5 design value staging pipeline."""

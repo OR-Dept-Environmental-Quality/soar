@@ -44,11 +44,8 @@ python -m venv .venv
 # Activate it (you'll need to do this each time you open a new terminal)
 .\.venv\Scripts\Activate.ps1
 
-# Update core tools
-python -m pip install --upgrade pip setuptools wheel
-
-# Install project dependencies
-python -m pip install -r .\ops\requirements.txt
+# Install the project and development dependencies
+python -m pip install -e ".[dev]"
 ```
 
 ### 4. Configure Environment Variables
@@ -80,7 +77,7 @@ cd path\to\soar
 python -c "import requests, pandas, pyarrow; print('Dependencies OK')"
 
 # Verify AQS credentials (if you have them)
-python -c "from src import config; config.set_aqs_credentials(); print('AQS credentials OK')"
+python -c "import config; config.set_aqs_credentials(); print('AQS credentials OK')"
 
 # Run the test suite
 python -m pytest -v

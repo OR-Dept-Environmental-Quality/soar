@@ -9,17 +9,14 @@ Output: soar/staged/dim_pollutant.csv
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def consolidate_dim_pollutant():
     """Copy pollutant dimension data to staged layer as dim_pollutant."""
@@ -74,6 +71,7 @@ def run_consolidation():
         print("📄 This is a direct copy of ops/dimPollutant.csv")
     else:
         print("\n❌ Dim pollutant consolidation failed!")
+    return success
 
 
 if __name__ == "__main__":

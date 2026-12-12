@@ -35,7 +35,6 @@ from __future__ import annotations
 
 import os
 import re
-import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -43,8 +42,6 @@ from pathlib import Path
 
 # Add src directory to Python path for direct module execution
 # Allows running: python pipelines/aqs/run_aqs_service.py
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import pandas as pd
 
@@ -65,6 +62,8 @@ from logging_config import (
     log_pipeline_start,
     setup_logging,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
 
 SAMPLE_BASE_DIR = config.RAW_AQS_SAMPLE
 

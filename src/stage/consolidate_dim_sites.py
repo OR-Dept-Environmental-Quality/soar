@@ -9,17 +9,14 @@ Output: soar/staged/dim_sites.csv
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def consolidate_dim_sites():
     """Copy monitor dimension data to staged layer as dim_sites."""
@@ -70,6 +67,7 @@ def run_consolidation():
         print("📄 This is a direct copy of transform/monitors/aqs_monitors.csv")
     else:
         print("\n❌ Dim sites consolidation failed!")
+    return success
 
 
 if __name__ == "__main__":

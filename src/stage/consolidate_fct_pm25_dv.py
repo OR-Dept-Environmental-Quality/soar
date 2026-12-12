@@ -35,16 +35,15 @@ Output: staged/fct_pm25_dv/fct_pm25_dv.csv  (all sites, all years, one file)
 from __future__ import annotations
 
 import math
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # PM2.5 NAAQS standards
 PM25_ANNUAL_NAAQS_UGM3 = 9.0   # µg/m³
@@ -353,7 +352,7 @@ def run_consolidation() -> None:
     if not staged_criteria_dir.exists():
         print(f"❌ Staged criteria daily directory not found: {staged_criteria_dir}")
         print("   Please run the criteria daily staging pipeline first.")
-        return
+        raise FileNotFoundError(f"Staged criteria daily directory not found: {staged_criteria_dir}")
 
     output_dir = config.ROOT / "staged" / "fct_pm25_dv"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -361,7 +360,7 @@ def run_consolidation() -> None:
     dv_df = consolidate_pm25_dv(staged_criteria_dir)
     if dv_df.empty:
         print("❌ No PM2.5 DV data produced")
-        return
+        raise RuntimeError("No PM2.5 DV data produced")
 
     output_path = output_dir / "fct_pm25_dv.csv"
     dv_df.to_csv(output_path, index=False)

@@ -8,12 +8,9 @@ Assumes extraction has already been completed.
 from __future__ import annotations
 
 import glob
-import sys
 from pathlib import Path
 
 # Add src to path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import pandas as pd
 
@@ -22,6 +19,7 @@ from aqs.transformers.trv_annual import transform_toxics_annual_trv
 from aqs.transformers.trv_sample import transform_toxics_trv
 from loaders.filesystem import write_csv
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     # Paths

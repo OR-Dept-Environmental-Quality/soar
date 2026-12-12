@@ -10,18 +10,15 @@ Output: soar/staged/fct_toxics_annual_YYYY.csv files
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import List
 
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def consolidate_toxics_annual_for_year(year: str, transform_dir: Path) -> pd.DataFrame:
     """Consolidate toxics annual data for a specific year.
@@ -46,7 +43,7 @@ def consolidate_toxics_annual_for_year(year: str, transform_dir: Path) -> pd.Dat
         df = pd.read_csv(input_file)
     except Exception as e:
         print(f"❌ Error reading {input_file}: {e}")
-        return pd.DataFrame()
+        raise
 
     if df.empty:
         print(f"⚠️  Empty TRV annual file for year {year}")
@@ -149,7 +146,7 @@ def run_consolidation():
     if not transform_dir.exists():
         print(f"❌ Transform directory not found: {transform_dir}")
         print("   Please run the toxics annual transformation pipeline first.")
-        return
+        raise FileNotFoundError(f"Transform directory not found: {transform_dir}")
 
     # Output directory (staged toxics annual data)
     staged_dir = config.ROOT / "staged" / "fct_toxics_annual"

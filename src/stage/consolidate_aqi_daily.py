@@ -8,7 +8,6 @@ mean concentration to calculate AQI_PM25.
 
 from __future__ import annotations
 
-import sys
 import glob
 from pathlib import Path
 from typing import Dict, List
@@ -16,12 +15,10 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def load_aqi_categories() -> pd.DataFrame:
     """Load AQI category definitions from dimAQI.csv."""

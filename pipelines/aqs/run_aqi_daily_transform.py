@@ -7,18 +7,15 @@ transform layer organized by year.
 
 from __future__ import annotations
 
-import sys
 from datetime import date
 from pathlib import Path
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.transformers.aqi_daily import transform_aqi_daily_for_year
 from loaders.filesystem import write_csv
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def run():
     """Run the AQI daily transformation pipeline."""

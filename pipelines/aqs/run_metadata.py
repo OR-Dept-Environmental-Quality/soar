@@ -6,15 +6,6 @@ metadata-centric endpoints) for AQS. It provides a simple `run()` entrypoint.
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
-# When running this module directly (python -m pipelines.aqs.run_metadata)
-# the repository's `src` directory may not be on sys.path. Prepend it so
-# `import soar` works from the repo root.
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
-
 import json
 import re
 from pathlib import Path
@@ -25,6 +16,8 @@ import config
 from aqs import _client
 from aqs.extractors.monitors import fetch_monitors
 from loaders.filesystem import write_csv
+
+ROOT = Path(__file__).resolve().parents[2]
 
 RAW_PARQUET = config.RAW_AQS_MONITORS / "monitors_raw.parquet"
 RAW_CSV = config.RAW_AQS_MONITORS / "monitors_raw.csv"

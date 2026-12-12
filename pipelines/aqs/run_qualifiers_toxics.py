@@ -9,17 +9,15 @@ Output: raw/aqs/qualifiers/aqs_qualifiers_toxics_{year}.csv
 
 from __future__ import annotations
 
-import sys
 from datetime import date
 from pathlib import Path
 
 # Add src to path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.extractors.measurements import write_qualifiers_for_toxics
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def run_qualifiers_toxics():
     """Run the toxics qualifiers extraction pipeline."""

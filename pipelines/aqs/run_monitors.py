@@ -6,18 +6,15 @@ from 2005-2025, deduplicates by site_code, and writes the results to the data la
 
 from __future__ import annotations
 
-import sys
 from datetime import date
 from pathlib import Path
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from aqs.extractors.monitors import fetch_all_monitors_for_oregon
 from loaders.filesystem import write_csv
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def run():
     """Run the Oregon monitors extraction pipeline."""

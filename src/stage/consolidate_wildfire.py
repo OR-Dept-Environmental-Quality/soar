@@ -19,15 +19,14 @@ Heuristic threshold: arithmetic_mean > 15.0 µg/m³ (DEQ methodology).
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # ── CONFIGURATION ──────────────────────────────────────────────────────────────
 ALL_YEARS = range(2005, 2026)

@@ -19,16 +19,15 @@ Output: staged/fct_ozone_dv/fct_ozone_dv.csv  (all sites, all years, one file)
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
+
+ROOT = Path(__file__).resolve().parents[2]
 
 # Ozone NAAQS standard (ppm)
 OZONE_NAAQS_PPM = 0.070
@@ -249,7 +248,7 @@ def run_consolidation() -> None:
     if not staged_criteria_dir.exists():
         print(f"❌ Staged criteria daily directory not found: {staged_criteria_dir}")
         print("   Please run the criteria daily staging pipeline first.")
-        return
+        raise FileNotFoundError(f"Staged criteria daily directory not found: {staged_criteria_dir}")
 
     output_dir = config.ROOT / "staged" / "fct_ozone_dv"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -257,7 +256,7 @@ def run_consolidation() -> None:
     dv_df = consolidate_ozone_dv(staged_criteria_dir)
     if dv_df.empty:
         print("❌ No ozone DV data produced")
-        return
+        raise RuntimeError("No ozone DV data produced")
 
     output_path = output_dir / "fct_ozone_dv.csv"
     dv_df.to_csv(output_path, index=False)

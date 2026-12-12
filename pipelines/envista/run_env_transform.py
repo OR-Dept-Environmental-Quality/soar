@@ -9,20 +9,18 @@ from __future__ import annotations
 
 import argparse
 import os
-import sys
 
 from datetime import date
 from pathlib import Path
 import pandas as pd
 
-# Add src directory to Python path
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import config
 from envista.transformers.transform_env_daily import transform_env_daily_for_year
 from envista.transformers.transform_env_hourly import transform_env_sample_for_year
 from loaders.filesystem import write_csv
+
+ROOT = Path(__file__).resolve().parents[2]
 
 def _load_envista_pollutant_data() -> pd.DataFrame:
     """Load dimPollutant data."""

@@ -9,17 +9,15 @@ records into annual staged fact tables at:
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "src"))
 
 import pandas as pd
 
 import config
 from stage.consolidate_fct_pm25_hourly import run_consolidation
 
+ROOT = Path(__file__).resolve().parents[2]
 
 def main() -> None:
     """Run the PM2.5 hourly staging pipeline."""

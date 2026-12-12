@@ -4,6 +4,7 @@ import pytest
 import requests
 
 from aqs import _client
+from envista import _env_client
 
 
 class DummyResp:
@@ -36,12 +37,12 @@ def test_circuit_opens_after_consecutive_server_errors(tmp_path, monkeypatch):
         _client, "_health_path", lambda: str(tmp_path / "aqs_health.json")
     )
 
-    # responses: 500, 500, 500, 500, 500 (threshold default 5)
-    responses = [DummyResp(500) for _ in range(6)]
+    # Six retries require seven server-error responses before the request fails.
+    responses = [DummyResp(500) for _ in range(7)]
     session = DummySession(responses)
 
     # first call should raise after retries and increment failures
-    with pytest.raises(Exception):
+    with pytest.raises(RuntimeError):
         _client.fetch_json(session, "https://example.invalid/api")
 
     # circuit should now be open
@@ -64,3 +65,31 @@ def test_reset_circuit_allows_requests(tmp_path, monkeypatch):
     # reset
     _client._reset_circuit()
     assert _client.circuit_is_open() is False
+
+
+def test_envista_no_content_is_not_parsed_as_json(monkeypatch):
+    response = requests.Response()
+    response.status_code = 204
+    response._content = b""
+    session = DummySession([response])
+    resets = []
+    monkeypatch.setattr(_env_client, "circuit_is_open", lambda: False)
+    monkeypatch.setattr(_env_client, "_sleep_if_needed", lambda: None)
+    monkeypatch.setattr(_env_client, "_reset_circuit", lambda: resets.append(True))
+
+    assert _env_client.fetch_json(session, "https://example.invalid/api") is None
+    assert resets == [True]
+
+
+def test_envista_invalid_json_is_still_an_error(monkeypatch):
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b""
+    session = DummySession([response])
+    monkeypatch.setattr(_env_client, "circuit_is_open", lambda: False)
+    monkeypatch.setattr(_env_client, "_sleep_if_needed", lambda: None)
+    monkeypatch.setattr(_env_client, "_reset_circuit", lambda: None)
+    monkeypatch.setattr(_env_client, "_ENV_RETRIES", 0)
+
+    with pytest.raises(requests.exceptions.JSONDecodeError):
+        _env_client.fetch_json(session, "https://example.invalid/api")

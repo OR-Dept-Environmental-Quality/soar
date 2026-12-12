@@ -459,15 +459,15 @@ class TestPM25WildfireTag:
         assert 'pm25_wildfire_tag' in result.columns
         assert result.iloc[0]['pm25_wildfire_tag'] == True
 
-    def test_wildfire_tag_summer_low_pm25(self, tmp_path):
-        """Test wildfire tag is False for PM2.5 < 35 µg/m³ in July-September."""
+    def test_wildfire_tag_summer_pm25_above_threshold(self, tmp_path):
+        """Test wildfire tag is True above 15 µg/m³ during the wildfire season."""
         data = [
             {
                 "site_code": "SITE001",
                 "date_local": "2024-08-15",  # August
                 "parameter_code": 88101,
                 "poc": 1,
-                "arithmetic_mean": 20.0,  # < 35
+                "arithmetic_mean": 20.0,  # > 15
                 "aqi": 60,
                 "observation_percent": 100,
                 "validity_indicator": "Y",
@@ -486,7 +486,7 @@ class TestPM25WildfireTag:
         result = consolidate_aqi_daily_for_year("2024", tmp_path, categories_df)
         
         assert not result.empty
-        assert result.iloc[0]['pm25_wildfire_tag'] == False
+        assert result.iloc[0]['pm25_wildfire_tag'] == True
 
     def test_wildfire_tag_winter_high_pm25(self, tmp_path):
         """Test wildfire tag is False for PM2.5 >= 35 µg/m³ outside July-September."""
