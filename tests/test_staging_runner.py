@@ -70,5 +70,5 @@ def test_staging_command_exits_nonzero_for_missing_inputs(tmp_path):
         check=False,
     )
 
-    assert result.returncode != 0
+    assert result.returncode == 1
     assert "Some pipelines failed" in result.stdout

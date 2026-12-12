@@ -9,6 +9,7 @@ Output: All staged fact and dimension tables in soar/staged/
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 
@@ -170,4 +171,5 @@ def run_all_staging():
 
 
 if __name__ == "__main__":
-    raise SystemExit(0 if run_all_staging() else 1)
+    if not run_all_staging():
+        sys.exit(1)
