@@ -5,7 +5,7 @@ Successfully integrated the centralized `_env_client` module into the Envista pi
 
 ## Changes Made
 
-### 1. **src/envista/measurements.py**
+### 1. **src/soar/envista/extractors/measurements.py**
 - **Import Addition**: Added `from . import _env_client` and `import threading`
 - **Session Management**: 
   - Added thread-local storage `_session_local` for session reuse
@@ -16,7 +16,7 @@ Successfully integrated the centralized `_env_client` module into the Envista pi
   - Added explicit response type handling (list vs dict)
   - Maintained all-NA column validation
 
-### 2. **src/envista/monitors.py**
+### 2. **src/soar/envista/extractors/monitors.py**
 - **Import Addition**: Added `from . import _env_client` and `import threading`
 - **Session Management**: 
   - Added thread-local storage `_session_local` for session reuse

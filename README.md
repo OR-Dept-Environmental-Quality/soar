@@ -77,7 +77,7 @@ cd path\to\soar
 python -c "import requests, pandas, pyarrow; print('Dependencies OK')"
 
 # Verify AQS credentials (if you have them)
-python -c "import config; config.set_aqs_credentials(); print('AQS credentials OK')"
+python -c "from soar import config; config.set_aqs_credentials(); print('AQS credentials OK')"
 
 # Run the test suite
 python -m pytest -v
@@ -88,15 +88,35 @@ python -m pytest -v
 Once everything is set up, you can run the pipeline components:
 
 ```powershell
+# List every available pipeline
+soar list
+
 # Fetch monitor metadata
-python -m pipelines.aqs.run_metadata
+soar run metadata
 
 # Get monitor data
-python -m pipelines.aqs.run_monitors
+soar run monitors
 
 # Get AQS service data
-python -m pipelines.aqs.run_aqs_service
+soar run aqs_service
+
+# Transform and stage existing data without extraction
+soar run aqs_service --services transform
+soar run aqi_daily_transform
+soar run env_transform --service sample daily
+soar run staging_all
 ```
+
+The installed `soar` command works from any folder; `python -m soar` is equivalent.
+Code is under `src/soar/`, and imports use `soar.*`. Operational resources are
+resolved by `soar.paths`, not the current working directory. Editable installs use
+the checkout's `ops/` and `metadata/`; wheels install resources under
+`share/soar/` in the Python environment.
+
+Existing `soar-run-*` aliases are retained. Each original script in `pipelines/`
+is a three-line shim, so commands such as
+`python -m pipelines.aqs.run_staging_all` and direct script execution still work
+when SOAR is installed.
 
 ### AQS Service Extraction: Selecting `group_store`
 
@@ -109,10 +129,10 @@ You can run only a subset of parameters by filtering on `group_store`:
 
 ```powershell
 # Run just one group_store
-python -m pipelines.aqs.run_aqs_service --group-store pm25
+soar run aqs_service --group-store pm25
 
 # Run multiple group_stores (comma-separated)
-python -m pipelines.aqs.run_aqs_service --group-store pm25,ozone
+soar run aqs_service --group-store pm25,ozone
 ```
 
 If you are running via the installed entry point (`soar-run-aqs-service`), set the filter via environment variable:
@@ -143,8 +163,8 @@ sample backfills). Use the `--services` flag to pick a subset from
 `sample`, `annual`, `daily`, `transform`:
 
 ```powershell
-python -m pipelines.aqs.run_aqs_service --services sample
-python -m pipelines.aqs.run_aqs_service --services sample,daily --group-store pm25
+soar run aqs_service --services sample
+soar run aqs_service --services sample,daily --group-store pm25
 ```
 
 When invoking the installed command (`soar-run-aqs-service`), configure

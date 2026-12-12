@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from aqs.transformers.monitors import transform_monitors
+from soar.aqs.transformers.monitors import transform_monitors
 
 
 def _build_sample_frame() -> pd.DataFrame:

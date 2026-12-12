@@ -13,7 +13,7 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from stage.consolidate_aqi_daily import (
+from soar.stage.consolidate_aqi_daily import (
     get_aqi_category,
     consolidate_aqi_daily_for_year,
 )

@@ -1,23 +1,3 @@
-"""Pipeline to run toxics annual staging.
-
-This pipeline reads TRV annual transform data and creates staged fact tables
-for annual toxics data, excluding geographic fields.
-"""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-
-from stage.consolidate_fct_toxics_annual import run_consolidation
-
-ROOT = Path(__file__).resolve().parents[2]
-
-def main():
-    """Run the toxics annual staging pipeline."""
-    print("🚀 Starting Toxics Annual Staging Pipeline")
-    run_consolidation()
-
-
+from runpy import run_module
 if __name__ == "__main__":
-    main()
+    run_module("soar.pipelines.aqs.run_fct_toxics_annual", run_name="__main__")

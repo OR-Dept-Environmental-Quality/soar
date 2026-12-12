@@ -1,14 +1,3 @@
-"""Pipeline to run wind speed staging
-"""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-
-from stage.consolidate_fct_wind_speed import run_consolidation
-
-ROOT = Path(__file__).resolve().parents[2]
-
+from runpy import run_module
 if __name__ == "__main__":
-    run_consolidation()
+    run_module("soar.pipelines.aqs.run_fct_wind_speed", run_name="__main__")

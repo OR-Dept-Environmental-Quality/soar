@@ -1,22 +1,3 @@
-"""Pipeline to run PM2.5 design value staging.
-
-Reads staged/fct_criteria_daily and produces staged/fct_pm25_dv/fct_pm25_dv.csv
-per EPA 40 CFR Part 50 Appendix N.
-"""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-
-from stage.consolidate_fct_pm25_dv import run_consolidation
-
-ROOT = Path(__file__).resolve().parents[2]
-
-def main() -> None:
-    """Run the PM2.5 design value staging pipeline."""
-    run_consolidation()
-
-
+from runpy import run_module
 if __name__ == "__main__":
-    main()
+    run_module("soar.pipelines.aqs.run_fct_pm25_dv", run_name="__main__")
