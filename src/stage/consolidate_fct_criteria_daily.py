@@ -51,7 +51,7 @@ def consolidate_criteria_daily_for_year(year: str, transform_dir: Path) -> pd.Da
             dfs.append(file_df)
         except Exception as e:
             print(f"❌ Error reading {input_file}: {e}")
-            continue
+            raise
     
     if not dfs:
         print(f"⚠️  No files were successfully read for year {year}")
@@ -140,7 +140,7 @@ def run_consolidation():
     if not transform_dir.exists():
         print(f"❌ Transform directory not found: {transform_dir}")
         print("   Please run the AQI daily transformation pipeline first.")
-        return
+        raise FileNotFoundError(f"Transform directory not found: {transform_dir}")
 
     # Output directory (staged criteria daily data)
     staged_dir = config.ROOT / "staged" / "fct_criteria_daily"

@@ -67,6 +67,7 @@ def run_consolidation():
         print("📄 This is a direct copy of transform/monitors/aqs_monitors.csv")
     else:
         print("\n❌ Dim sites consolidation failed!")
+    return success
 
 
 if __name__ == "__main__":

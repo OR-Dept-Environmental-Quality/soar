@@ -71,6 +71,7 @@ def run_consolidation():
         print("📄 This is a direct copy of ops/dimPollutant.csv")
     else:
         print("\n❌ Dim pollutant consolidation failed!")
+    return success
 
 
 if __name__ == "__main__":

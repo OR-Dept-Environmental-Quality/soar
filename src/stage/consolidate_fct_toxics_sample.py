@@ -43,7 +43,7 @@ def consolidate_toxics_sample_for_year(year: str, transform_dir: Path) -> pd.Dat
         df = pd.read_csv(input_file)
     except Exception as e:
         print(f"❌ Error reading {input_file}: {e}")
-        return pd.DataFrame()
+        raise
 
     if df.empty:
         print(f"⚠️  Empty TRV sample file for year {year}")
@@ -121,7 +121,7 @@ def run_consolidation():
     if not transform_dir.exists():
         print(f"❌ Transform directory not found: {transform_dir}")
         print("   Please run the toxics sample transformation pipeline first.")
-        return
+        raise FileNotFoundError(f"Transform directory not found: {transform_dir}")
 
     # Output directory (staged toxics sample data)
     staged_dir = config.ROOT / "staged" / "fct_toxics_sample"

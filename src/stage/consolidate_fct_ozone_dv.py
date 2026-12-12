@@ -248,7 +248,7 @@ def run_consolidation() -> None:
     if not staged_criteria_dir.exists():
         print(f"❌ Staged criteria daily directory not found: {staged_criteria_dir}")
         print("   Please run the criteria daily staging pipeline first.")
-        return
+        raise FileNotFoundError(f"Staged criteria daily directory not found: {staged_criteria_dir}")
 
     output_dir = config.ROOT / "staged" / "fct_ozone_dv"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -256,7 +256,7 @@ def run_consolidation() -> None:
     dv_df = consolidate_ozone_dv(staged_criteria_dir)
     if dv_df.empty:
         print("❌ No ozone DV data produced")
-        return
+        raise RuntimeError("No ozone DV data produced")
 
     output_path = output_dir / "fct_ozone_dv.csv"
     dv_df.to_csv(output_path, index=False)

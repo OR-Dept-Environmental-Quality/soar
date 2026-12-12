@@ -152,7 +152,7 @@ def run_consolidation() -> None:
     if not raw_sample_dir.exists():
         print(f"AQS sample directory not found: {raw_sample_dir}")
         print("Please run the AQS sample extraction pipeline first.")
-        return
+        raise FileNotFoundError(f"AQS sample directory not found: {raw_sample_dir}")
 
     staged_dir = config.ROOT / "staged" / "fct_pm25_hourly"
     staged_dir.mkdir(parents=True, exist_ok=True)

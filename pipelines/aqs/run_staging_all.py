@@ -12,8 +12,6 @@ from __future__ import annotations
 from pathlib import Path
 
 
-import pandas as pd
-
 import config
 from stage.consolidate_fct_toxics_annual import run_consolidation as run_toxics_annual
 from stage.consolidate_fct_toxics_sample import run_consolidation as run_toxics_sample
@@ -74,7 +72,8 @@ def run_all_staging():
     # 4. Run site dimension staging
     print("4️⃣  Running Sites Dimension Staging...")
     try:
-        run_dim_sites()
+        if run_dim_sites() is False:
+            raise RuntimeError("Sites dimension consolidation failed")
         results["dim_sites"] = "✅ SUCCESS"
     except Exception as e:
         print(f"❌ Error in sites dimension staging: {e}")
@@ -84,7 +83,8 @@ def run_all_staging():
     # 5. Run pollutant dimension staging
     print("5️⃣  Running Pollutant Dimension Staging...")
     try:
-        run_dim_pollutant()
+        if run_dim_pollutant() is False:
+            raise RuntimeError("Pollutant dimension consolidation failed")
         results["dim_pollutant"] = "✅ SUCCESS"
     except Exception as e:
         print(f"❌ Error in pollutant dimension staging: {e}")
@@ -94,15 +94,7 @@ def run_all_staging():
     # 6. Run PM2.5 hourly staging
     print("6️⃣  Running PM2.5 Hourly Staging...")
     try:
-        monitors_path = config.RAW_ENV_MONITORS / "envista_stations_monitors.csv"
-        if monitors_path.exists():
-            monitors = pd.read_csv(monitors_path)
-            unique_monitors = monitors[["station_id", "stations_tag"]].drop_duplicates()
-        else:
-            print(f"   ⚠️  Envista monitors file not found: {monitors_path}")
-            print("   Envista data will be skipped; only AQS PM2.5 will be staged.")
-            unique_monitors = pd.DataFrame(columns=["station_id", "stations_tag"])
-        run_pm25_hourly(unique_monitors)
+        run_pm25_hourly()
         results["pm25_hourly"] = "✅ SUCCESS"
     except Exception as e:
         print(f"❌ Error in PM2.5 hourly staging: {e}")
@@ -174,7 +166,8 @@ def run_all_staging():
         print("   (Available in dim_sites for joins on site_code)")
     else:
         print("⚠️  Some pipelines failed. Check the error messages above.")
+    return success_count == len(results)
 
 
 if __name__ == "__main__":
-    run_all_staging()
+    raise SystemExit(0 if run_all_staging() else 1)
