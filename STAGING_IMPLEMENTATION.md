@@ -6,7 +6,7 @@ Successfully implemented comprehensive staging pipelines to create fact and dime
 ## Created Staging Scripts
 
 ### Fact Table Staging Scripts
-Located in `src/stage/`:
+Located in `src/soar/stage/`:
 
 1. **`consolidate_fct_toxics_annual.py`**
    - Source: `transform/trv/annual/trv_annual_YYYY.csv`
@@ -25,7 +25,7 @@ Located in `src/stage/`:
    - Fields: All AQI daily fields except geographic coordinates
 
 ### Dimension Table Staging Scripts
-Located in `src/stage/`:
+Located in `src/soar/stage/`:
 
 4. **`consolidate_dim_sites.py`**
    - Source: `transform/monitors/aqs_monitors.csv`
@@ -40,7 +40,7 @@ Located in `src/stage/`:
    - Status: ✅ Tested and working (112 parameters: 109 toxics, 1 PM2.5, 1 ozone)
 
 ## Pipeline Runner Scripts
-Located in `pipelines/aqs/`:
+Located in `src/soar/pipelines/aqs/` (original paths remain compatibility shims):
 
 - **`run_staging_all.py`** - Comprehensive runner for all staging pipelines
 - **`run_fct_toxics_annual.py`** - Individual runner for toxics annual staging
@@ -112,15 +112,15 @@ arithmetic_mean, first_max_value, first_max_hour, aqi, method_code, method, site
 
 ### Run All Staging Pipelines
 ```bash
-python pipelines/aqs/run_staging_all.py
+soar run staging_all
 ```
 
 ### Run Individual Pipelines
 ```bash
-python pipelines/aqs/run_fct_toxics_annual.py
-python pipelines/aqs/run_fct_toxics_sample.py
-python pipelines/aqs/run_fct_criteria_daily.py
-python pipelines/aqs/run_dim_tables.py
+soar run fct_toxics_annual
+soar run fct_toxics_sample
+soar run fct_criteria_daily
+soar run dim_tables
 ```
 
 ## Architecture Benefits

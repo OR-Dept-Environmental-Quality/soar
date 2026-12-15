@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 import pytest
 import requests
 
-from aqs import _client
-from envista import _env_client
+from soar.aqs import _client
+from soar.envista import _env_client
 
 
 class DummyResp:

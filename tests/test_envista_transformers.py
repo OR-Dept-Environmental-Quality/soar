@@ -11,8 +11,8 @@ from datetime import datetime
 import pandas as pd
 import pytest
 
-from envista.transformers.transform_env_daily import transform_env_daily
-from envista.transformers.calculate_aqi import (
+from soar.envista.transformers.transform_env_daily import transform_env_daily
+from soar.envista.transformers.calculate_aqi import (
     pm25_to_aqi_old,
     pm25_to_aqi_new,
     pm25_to_aqi_with_date_check,
