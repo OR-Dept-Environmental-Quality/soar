@@ -48,21 +48,41 @@ python -m venv .venv
 python -m pip install -e ".[dev]"
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure settings and secrets
 
-1. Make a copy of the template file and rename it to `.env`:
+Copy the settings template and edit it for your machine:
 ```powershell
-# In PowerShell
-Copy-Item env.template .env
+Copy-Item soar.example.toml soar.toml
+Copy-Item .env.template .env
 ```
 
-2. Open `.env` in your text editor and update these required values:
-   - BDATE, EDATE: Your desired date range for data extraction
-   - DATAREPO_ROOT: Path where you want to store the data (create this folder)
-   - STATE_CODE: Your state's FIPS code (41 for Oregon)
-   - AQS_EMAIL, AQS_KEY: Your EPA AQS API credentials
+`soar.toml` is read from the current directory and is not committed. Configure
+existing `input_root` and `output_root` folders, the dates, and (if applicable)
+`shared_root`. The default output is `%USERPROFILE%\soar_output`, and input
+defaults to output. Create the folders before running a pipeline.
 
-The template includes optional performance tuning parameters (commented out by default). You can uncomment and adjust these if needed for your specific use case.
+Precedence is command-line flags, environment, `soar.toml`, then defaults.
+Environment names are `SOAR_INPUT_ROOT`, `SOAR_OUTPUT_ROOT`, `SOAR_SHARED_ROOT`,
+`SOAR_BDATE`, `SOAR_EDATE`, and `SOAR_PUBLISH`. `DATAREPO_ROOT` remains an
+alias for **output**; input defaults to output unless separately configured.
+For example:
+
+```powershell
+soar run staging_all --input-root C:\data\input --output-root C:\data\output --bdate 2021-01-01 --edate 2021-12-31
+```
+
+Set `shared_root` to the actual shared data folder; there is no default and the
+guard cannot protect an unconfigured shared location. Writes into that root
+are refused unless publishing is enabled with `--publish`, `SOAR_PUBLISH=1`,
+or `publish = true` in `soar.toml`. Real access control is enforced by shared
+folder permissions. Use `--no-publish` to override a publishing environment or
+TOML setting. Extraction requires identical input and output roots.
+
+Keep only credentials in `.env`: `AQS_KEY` and, if used, `ENV_USER` and
+`ENV_KEY`. Other `.env` values are ignored. Set non-secret `AQS_EMAIL`,
+`STATE_CODE`, and, for Envista extraction, `ENV_URL` as environment variables.
+Existing non-secret `.env` values must be moved to `soar.toml` or the
+environment. Method and tuning settings remain environment variables for now.
 
 ### 5. First-Time Test
 

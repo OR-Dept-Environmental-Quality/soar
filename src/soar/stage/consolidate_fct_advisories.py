@@ -539,4 +539,6 @@ def run_consolidation() -> None:
     print(f"Finished Advisory Consolidation Pipeline. Processed {years_processed} years with a total of {total_records} records.")
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run_consolidation()

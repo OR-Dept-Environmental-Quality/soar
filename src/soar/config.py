@@ -12,9 +12,16 @@ import os
 from datetime import date
 from pathlib import Path
 
-from dotenv import load_dotenv
+from dotenv import dotenv_values, find_dotenv
+from soar.settings import Settings, activate, current
 
-load_dotenv()
+_dotenv_path = find_dotenv(usecwd=True)
+if _dotenv_path:
+    for _name, _value in dotenv_values(_dotenv_path).items():
+        if _name in {"AQS_KEY", "ENV_USER", "ENV_KEY"} and _value is not None:
+            os.environ.setdefault(_name, _value)
+
+_settings = current()
 
 # EPA AQS API credentials
 AQS_EMAIL = os.getenv("AQS_EMAIL")
@@ -30,8 +37,8 @@ STATE = (os.getenv("STATE_CODE") or "").zfill(2)
 
 # Date range for data extraction
 # Raw values from environment - use clamped_bdate() for policy-enforced dates
-BDATE = date.fromisoformat(os.environ["BDATE"])
-EDATE = date.fromisoformat(os.environ["EDATE"])
+BDATE = _settings.bdate
+EDATE = _settings.edate
 
 # Repository policy: no data extraction before 2005-01-01
 # Use clamped_bdate() in pipelines to enforce this constraint
@@ -41,16 +48,17 @@ END_YEAR = EDATE.year
 
 # Data lake root and layer paths
 # All output written to DATAREPO_ROOT data lake, organized by layer and service
-ROOT = Path(os.environ["DATAREPO_ROOT"]).expanduser()
+ROOT = _settings.output_root
+INPUT_ROOT = _settings.input_root
 
-RAW_AQS_MONITORS = ROOT / "raw" / "aqs" / "monitors"  # Monitors path
-RAW_AQS_SAMPLE = ROOT / "raw" / "aqs" / "sample"  # Sample data (hourly/sub-daily)
-RAW_AQS_DAILY = ROOT / "raw" / "aqs" / "daily"  # Daily summaries
-RAW_AQS_ANNUAL = ROOT / "raw" / "aqs" / "annual"  # Annual aggregates
-RAW_AQS_QUALIFIERS = ROOT / "raw" / "aqs" / "qualifiers"  # Qualifier data for toxics
-RAW_ENV_MONITORS = ROOT / "raw" / "envista" / "monitors"  # Envista monitor metadata
-RAW_ENV_SAMPLE = ROOT / "raw" / "envista" / "sample"  # Envista sample data
-RAW_ENV_DAILY = ROOT / "raw" / "envista" / "daily"
+RAW_AQS_MONITORS = INPUT_ROOT / "raw" / "aqs" / "monitors"
+RAW_AQS_SAMPLE = INPUT_ROOT / "raw" / "aqs" / "sample"
+RAW_AQS_DAILY = INPUT_ROOT / "raw" / "aqs" / "daily"
+RAW_AQS_ANNUAL = INPUT_ROOT / "raw" / "aqs" / "annual"
+RAW_AQS_QUALIFIERS = INPUT_ROOT / "raw" / "aqs" / "qualifiers"
+RAW_ENV_MONITORS = INPUT_ROOT / "raw" / "envista" / "monitors"
+RAW_ENV_SAMPLE = INPUT_ROOT / "raw" / "envista" / "sample"
+RAW_ENV_DAILY = INPUT_ROOT / "raw" / "envista" / "daily"
 
 TRANS_MONITORS = ROOT / "transform" / "monitors"  # Transformed/curated layer
 TRANS_SAMPLE = ROOT / "transform" / "sample"  # Transformed sample data
@@ -108,6 +116,36 @@ ENV_TEST_MODE = os.getenv("ENV_TEST_MODE")
 # Envista circuit breaker settings (explicitly exposed)
 ENV_CIRCUIT_THRESHOLD = int(os.getenv("ENV_CIRCUIT_THRESHOLD", "5"))
 ENV_CIRCUIT_COOLDOWN = int(os.getenv("ENV_CIRCUIT_COOLDOWN", "1800"))
+
+
+def configure(settings: Settings) -> None:
+    """Apply settings before loading a pipeline module."""
+    global _settings, ROOT, INPUT_ROOT, BDATE, EDATE, START_YEAR, END_YEAR
+    global RAW_AQS_MONITORS, RAW_AQS_SAMPLE, RAW_AQS_DAILY, RAW_AQS_ANNUAL
+    global RAW_AQS_QUALIFIERS, RAW_ENV_MONITORS, RAW_ENV_SAMPLE, RAW_ENV_DAILY
+    global TRANS_MONITORS, TRANS_SAMPLE, TRANS_DAILY, TRANS_AQI, STAGED, CTL_DIR
+    settings.validate_guard()
+    activate(settings)
+    _settings = settings
+    ROOT, INPUT_ROOT = settings.output_root, settings.input_root
+    BDATE, EDATE = settings.bdate, settings.edate
+    START_YEAR, END_YEAR = BDATE.year, EDATE.year
+    RAW_AQS_MONITORS = INPUT_ROOT / "raw" / "aqs" / "monitors"
+    RAW_AQS_SAMPLE = INPUT_ROOT / "raw" / "aqs" / "sample"
+    RAW_AQS_DAILY = INPUT_ROOT / "raw" / "aqs" / "daily"
+    RAW_AQS_ANNUAL = INPUT_ROOT / "raw" / "aqs" / "annual"
+    RAW_AQS_QUALIFIERS = INPUT_ROOT / "raw" / "aqs" / "qualifiers"
+    RAW_ENV_MONITORS = INPUT_ROOT / "raw" / "envista" / "monitors"
+    RAW_ENV_SAMPLE = INPUT_ROOT / "raw" / "envista" / "sample"
+    RAW_ENV_DAILY = INPUT_ROOT / "raw" / "envista" / "daily"
+    TRANS_MONITORS, TRANS_SAMPLE = ROOT / "transform" / "monitors", ROOT / "transform" / "sample"
+    TRANS_DAILY, TRANS_AQI = ROOT / "transform" / "daily", ROOT / "transform" / "aqi"
+    STAGED, CTL_DIR = ROOT / "staged" / "aqs" / "monitors", ROOT / "raw" / "aqs" / "_ctl"
+
+
+def validate_run(*, extract: bool = False) -> None:
+    _settings.validate_run(extract=extract)
+    _settings.describe()
 
 
 def ensure_dirs(*paths: Path) -> None:

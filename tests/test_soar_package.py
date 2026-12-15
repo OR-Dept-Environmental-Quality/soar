@@ -61,6 +61,7 @@ def test_soar_list_works_outside_checkout_without_configuration(tmp_path):
 def test_soar_staging_command_outside_checkout_uses_catalog_and_exits_one(tmp_path):
     executable = Path(sys.executable).parent / ("soar.exe" if os.name == "nt" else "soar")
     output = tmp_path / "output"
+    output.mkdir()
     env = {
         **os.environ,
         "DATAREPO_ROOT": str(output),

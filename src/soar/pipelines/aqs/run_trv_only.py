@@ -22,6 +22,7 @@ from soar.loaders.filesystem import write_csv
 
 
 def main():
+    config.validate_run()
     # Paths
     dim_trv_path = OPS_DIR / "dimPollutant.csv"
     sample_dir = config.RAW_AQS_SAMPLE
@@ -70,4 +71,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     main()

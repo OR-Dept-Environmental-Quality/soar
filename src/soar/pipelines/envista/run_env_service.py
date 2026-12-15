@@ -366,6 +366,7 @@ def run_daily_service(
 
 def main(argv: list[str] | None = None) -> None:
     """Main entry point for Envista service pipeline."""
+    config.validate_run(extract=True)
     logger = get_logger(__name__)
     requested_group_stores, requested_service = _parse_requested_filters(argv)
 
@@ -473,4 +474,6 @@ def main(argv: list[str] | None = None) -> None:
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     main()

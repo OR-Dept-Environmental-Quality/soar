@@ -558,6 +558,8 @@ def run(
             (choose from "sample", "annual", "daily", "transform").
         AQS_TEST_MODE: When truthy, limits the run to a small number of parameters/years.
     """
+    services_to_run = set(selected_services) if selected_services else set(DEFAULT_SERVICES)
+    config.validate_run(extract=bool(services_to_run & {"sample", "annual", "daily"}))
     # Setup logging
     log_level = "DEBUG" if TEST_MODE else "INFO"
     setup_logging(level=log_level, verbose=TEST_MODE)
@@ -571,15 +573,10 @@ def run(
     logger.info(f"📅 Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 
     # Setup and validation
-    config.ensure_dirs(
-        config.RAW_AQS_SAMPLE,
-        config.RAW_AQS_ANNUAL,
-        config.RAW_AQS_DAILY,
-        config.TRANS_MONITORS,
-        config.STAGED,
-        config.CTL_DIR,
-    )
-    config.set_aqs_credentials()
+    config.ensure_dirs(config.TRANS_MONITORS, config.STAGED, config.CTL_DIR)
+    if services_to_run & {"sample", "annual", "daily"}:
+        config.ensure_dirs(config.RAW_AQS_SAMPLE, config.RAW_AQS_ANNUAL, config.RAW_AQS_DAILY)
+        config.set_aqs_credentials()
 
     if selected_services:
         unknown_services = selected_services - VALID_SERVICES
@@ -715,6 +712,8 @@ def run(
 
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     import argparse
 
     parser = argparse.ArgumentParser(

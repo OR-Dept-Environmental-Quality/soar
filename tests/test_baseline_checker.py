@@ -165,3 +165,29 @@ def test_reference_comparison_error_cannot_save_a_passing_report(tmp_path, monke
     with pytest.raises(ValueError, match="invalid reference CSV"):
         replay.run_checks(args)
     assert json.loads((output / "report.json").read_text())["ok"] is False
+
+
+@pytest.mark.parametrize("reference_ok", [True, False])
+def test_single_replay_requires_reference_match(tmp_path, monkeypatch, reference_ok):
+    baseline, original = tmp_path / "baseline", tmp_path / "original"
+    baseline.mkdir()
+    original.mkdir()
+    (baseline / "baseline_commit.txt").write_text("frozen\n")
+    output = tmp_path / "replay"
+    monkeypatch.setattr(replay, "preflight", lambda *args: (output, baseline, original, tmp_path))
+    monkeypatch.setattr(replay, "snapshot", lambda root: {})
+    monkeypatch.setattr(replay.shutil, "copytree", lambda *args: None)
+    monkeypatch.setattr(replay.subprocess, "check_output", lambda *args, **kwargs: "checkout")
+    calls = []
+    monkeypatch.setattr(replay.subprocess, "run", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr(replay, "compare_staged", lambda *args, **kwargs: {"ok": reference_ok})
+    args = SimpleNamespace(
+        output=output, baseline=baseline, original=original, checkout=tmp_path,
+        preflight=False, bdate="2021-01-01", edate="2021-12-31",
+        tolerance=Decimal("1e-9"), python=sys.executable, runs=1,
+    )
+    assert replay.run_checks(args) is reference_ok
+    report = json.loads((output / "report.json").read_text())
+    assert report["ok"] is reference_ok
+    assert len(report["reference"]) == len(calls) == 1
+    assert "reruns" not in report

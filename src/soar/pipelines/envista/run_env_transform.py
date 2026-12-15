@@ -244,4 +244,6 @@ def run(argv: list[str] | None = None) -> None:
     print(f"Processed {years_processed} year-group store blocks with {total_records} total records")
 
 if __name__ == "__main__":
+    from soar import config
+    config.validate_run()
     run()
