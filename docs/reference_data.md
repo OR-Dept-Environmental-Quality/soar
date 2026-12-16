@@ -18,8 +18,9 @@ the roots must match. The pipeline stores source data outside Git under
   `https://api.census.gov/data/2020/dec/pl` with
   `get=NAME,P1_001N`, `for=tract:*`, and `in=state:41`.
 
-The Census API requires an API key. Set the secret as `CENSUS_API_KEY` in the
-environment; it is not included in source manifests. Alternatively, place
+The Census API requires an API key. Set the secret as `CENSUS_API_KEY` in
+`.env` or the environment; an existing environment variable takes precedence.
+The key is not included in source manifests. Alternatively, place
 the original API JSON response at the path above for an offline run.
 
 Download the Geocorr files manually from
