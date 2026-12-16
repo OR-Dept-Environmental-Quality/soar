@@ -17,6 +17,7 @@ PIPELINES = {
                 "aqi_daily_consolidation",
                 "aqi_daily_transform",
                 "aqs_service",
+                "bridge_site_district",
                 "dim_tables",
                 "fct_advisories",
                 "fct_criteria_daily",
@@ -39,6 +40,7 @@ PIPELINES = {
             ),
         ),
         ("envista", ("env_service", "env_transform")),
+        ("reference", ("reference",)),
     )
     for name in names
 }

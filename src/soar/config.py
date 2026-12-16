@@ -7,18 +7,22 @@ credential management and date policy enforcement. All paths point to the data l
 
 from __future__ import annotations
 
-from soar.paths import OPS_DIR
 import os
 from datetime import date
 from pathlib import Path
 
 from dotenv import dotenv_values, find_dotenv
+
+from soar.paths import OPS_DIR
 from soar.settings import Settings, activate, current
 
 _dotenv_path = find_dotenv(usecwd=True)
 if _dotenv_path:
     for _name, _value in dotenv_values(_dotenv_path).items():
-        if _name in {"AQS_KEY", "ENV_USER", "ENV_KEY"} and _value is not None:
+        if (
+            _name in {"AQS_KEY", "ENV_USER", "ENV_KEY", "CENSUS_API_KEY"}
+            and _value is not None
+        ):
             os.environ.setdefault(_name, _value)
 
 _settings = current()
@@ -73,7 +77,7 @@ PARAMS_CSV = Path(OPS_DIR / "parameters.csv")
 REGIONS_SHP = Path(OPS_DIR / "dimRegions.shp")
 
 #Local path to SharePoint-synced air quality advisory logs.
-#Copy of Sharepoint library 
+#Copy of Sharepoint library
 ADVISORY_SOURCE_DIR = os.getenv("ADVISORY_SOURCE_DIR")
 
 # Sample extraction mode: "by_state" (default) or "by_site"

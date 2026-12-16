@@ -78,9 +78,10 @@ or `publish = true` in `soar.toml`. Real access control is enforced by shared
 folder permissions. Use `--no-publish` to override a publishing environment or
 TOML setting. Extraction requires identical input and output roots.
 
-Keep only credentials in `.env`: `AQS_KEY` and, if used, `ENV_USER` and
-`ENV_KEY`. Other `.env` values are ignored. Set non-secret `AQS_EMAIL`,
-`STATE_CODE`, and, for Envista extraction, `ENV_URL` as environment variables.
+Keep only credentials in `.env`: `AQS_KEY` and, if used, `ENV_USER`,
+`ENV_KEY`, and `CENSUS_API_KEY`. Other `.env` values are ignored. Set non-secret
+`AQS_EMAIL`, `STATE_CODE`, and, for Envista extraction, `ENV_URL` as
+environment variables.
 Existing non-secret `.env` values must be moved to `soar.toml` or the
 environment. Method and tuning settings remain environment variables for now.
 
@@ -125,6 +126,7 @@ soar run aqs_service --services transform
 soar run aqi_daily_transform
 soar run env_transform --service sample daily
 soar run staging_all
+soar run reference  # Build legislative geography; see docs/reference_data.md
 ```
 
 The installed `soar` command works from any folder; `python -m soar` is equivalent.

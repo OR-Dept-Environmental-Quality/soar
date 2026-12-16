@@ -113,6 +113,28 @@ def test_dotenv_does_not_supply_roots_or_dates(tmp_path):
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.parametrize("existing", [None, "from-environment"])
+def test_dotenv_loads_census_key_with_environment_precedence(tmp_path, existing):
+    (tmp_path / ".env").write_text("CENSUS_API_KEY=from-dotenv\n", encoding="utf-8")
+    env = dict(os.environ)
+    env.pop("CENSUS_API_KEY", None)
+    if existing is not None:
+        env["CENSUS_API_KEY"] = existing
+    expected = existing or "from-dotenv"
+    code = (
+        "import os; from soar import config; assert os.environ['CENSUS_API_KEY'] == "
+        + repr(expected)
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
 def test_shared_root_write_guard_checks_resolved_file_destinations(tmp_path):
     shared, output = tmp_path / "shared", tmp_path / "output"
     shared.mkdir()
