@@ -146,6 +146,7 @@ ehthumbs.db
 Thumbs.db
 
 # Data files (uncomment if you want to ignore data directories)
+/ops/geocorr*.csv
 # data/
 # raw/
 # processed/
