@@ -10,19 +10,28 @@ Output: All staged fact and dimension tables in soar/staged/
 from __future__ import annotations
 
 import sys
-from pathlib import Path
-
 
 from soar import config
-from soar.stage.consolidate_fct_toxics_annual import run_consolidation as run_toxics_annual
-from soar.stage.consolidate_fct_toxics_sample import run_consolidation as run_toxics_sample
-from soar.stage.consolidate_fct_criteria_daily import run_consolidation as run_criteria_daily
-from soar.stage.consolidate_dim_sites import run_consolidation as run_dim_sites
+from soar.stage.consolidate_bridge_site_district import (
+    run_consolidation as run_site_bridge,
+)
 from soar.stage.consolidate_dim_pollutant import run_consolidation as run_dim_pollutant
-from soar.stage.consolidate_fct_pm25_hourly import run_consolidation as run_pm25_hourly
-from soar.stage.consolidate_fct_ozone_hourly import run_consolidation as run_ozone_hourly
+from soar.stage.consolidate_dim_sites import run_consolidation as run_dim_sites
+from soar.stage.consolidate_fct_criteria_daily import (
+    run_consolidation as run_criteria_daily,
+)
 from soar.stage.consolidate_fct_ozone_dv import run_consolidation as run_ozone_dv
+from soar.stage.consolidate_fct_ozone_hourly import (
+    run_consolidation as run_ozone_hourly,
+)
 from soar.stage.consolidate_fct_pm25_dv import run_consolidation as run_pm25_dv
+from soar.stage.consolidate_fct_pm25_hourly import run_consolidation as run_pm25_hourly
+from soar.stage.consolidate_fct_toxics_annual import (
+    run_consolidation as run_toxics_annual,
+)
+from soar.stage.consolidate_fct_toxics_sample import (
+    run_consolidation as run_toxics_sample,
+)
 
 
 def run_all_staging():
@@ -79,6 +88,15 @@ def run_all_staging():
         print(f"❌ Error in sites dimension staging: {e}")
         results["dim_sites"] = f"❌ FAILED: {e}"
     print()
+
+    if results["dim_sites"] == "✅ SUCCESS":
+        try:
+            run_site_bridge()
+            results["bridge_site_district"] = "✅ SUCCESS"
+        except Exception as e:
+            print(f"❌ Error in site-district bridge: {e}")
+            results["bridge_site_district"] = f"❌ FAILED: {e}"
+        print()
 
     # 5. Run pollutant dimension staging
     print("5️⃣  Running Pollutant Dimension Staging...")

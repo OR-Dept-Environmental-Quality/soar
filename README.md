@@ -125,6 +125,7 @@ soar run aqs_service --services transform
 soar run aqi_daily_transform
 soar run env_transform --service sample daily
 soar run staging_all
+soar run reference  # Build legislative geography; see docs/reference_data.md
 ```
 
 The installed `soar` command works from any folder; `python -m soar` is equivalent.
