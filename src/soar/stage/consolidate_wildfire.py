@@ -6,12 +6,12 @@ Produces two staged tables:
 
 Inputs (staged layer):
   fct_aqi_daily/fct_aqi_daily_{year}.csv         PM2.5/ozone AQI, hierarchy-resolved
-  fct_criteria_daily/fct_criteria_daily_{year}.csv  raw PM2.5 concentrations (AQS only)
+  fct_criteria_daily/fct_criteria_daily_{year}.csv  raw PM2.5 concentrations (AQS + Envista)
   dim_sites/dim_sites.csv                          site metadata with region
 
 PM2.5 concentration is retrieved by joining fct_criteria_daily on site_code + date_local + poc,
-where poc matches the hierarchy-resolved pm25_poc already stored in fct_aqi_daily. POC=99
-(Envista) rows are excluded from the criteria join (AQS-only per current pipeline scope).
+where poc matches the hierarchy-resolved pm25_poc already stored in fct_aqi_daily.
+POC=99 SensOR rows remain available when Envista won the daily hierarchy.
 
 Wildfire season: June 1 – October 25, excluding July 4 (fireworks artifact).
 Heuristic threshold: arithmetic_mean > 15.0 µg/m³ (DEQ methodology).
@@ -98,7 +98,7 @@ def load_fct_aqi_daily(staged_dir: Path) -> pd.DataFrame:
 
 
 def load_fct_criteria_pm25(staged_dir: Path) -> pd.DataFrame:
-    """Load PM2.5 rows from fct_criteria_daily (AQS only — excludes POC=99/Envista)."""
+    """Load AQS and Envista PM2.5 rows from fct_criteria_daily."""
     crit_dir = staged_dir / "fct_criteria_daily"
     files = sorted(crit_dir.glob("fct_criteria_daily_*.csv"))
     if not files:
@@ -108,14 +108,17 @@ def load_fct_criteria_pm25(staged_dir: Path) -> pd.DataFrame:
     dfs = []
     for f in files:
         df = pd.read_csv(f, parse_dates=["date_local"])
-        mask = df["parameter_code"].isin([88101, 88502]) & (df["poc"] != 99)
+        mask = df["parameter_code"].isin([88101, 88502])
         dfs.append(df.loc[mask, keep_cols])
 
     df = pd.concat(dfs, ignore_index=True)
     df["site_code"] = df["site_code"].astype(str)
     df["poc"] = pd.to_numeric(df["poc"], errors="coerce")
 
-    print(f"   ✅ fct_criteria_daily (PM2.5, AQS only): {len(df):,} rows ({len(files)} files)")
+    print(
+        f"   ✅ fct_criteria_daily (PM2.5, AQS + Envista): "
+        f"{len(df):,} rows ({len(files)} files)"
+    )
     return df
 
 

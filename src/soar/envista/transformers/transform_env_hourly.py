@@ -13,7 +13,8 @@ from typing import List
 import pandas as pd
 
 # Default fixed field values that align Envista data with AQS parameter conventions
-_POC = 999
+_DEFAULT_POC = 999
+_GROUP_POCS = {"pm25": 99, "ozone": 1}
 _SAMPLE_DURATION_CODE = "1"
 _SAMPLE_DURATION = "1 HOUR"
 _SOURCE = "Envista"
@@ -91,6 +92,7 @@ def transform_env_sample(
     if combined.empty:
         return pd.DataFrame()
 
+    combined["stationId"] = combined["stationId"].astype(str)
     pollutant_lookup = {}
     if not pollutant_catalog.empty:
         catalog = pollutant_catalog[
@@ -111,6 +113,8 @@ def transform_env_sample(
     if combined.empty:
         return pd.DataFrame()
 
+    unique_monitors = unique_monitors.copy()
+    unique_monitors["station_id"] = unique_monitors["station_id"].astype(str)
     merged = pd.merge(
         combined,
         unique_monitors[["station_id", "stations_tag"]],
@@ -153,7 +157,7 @@ def transform_env_sample(
         {True: "Y", False: "N", "True": "Y", "False": "N", 1: "Y", 0: "N"}
     )
 
-    merged["poc"] = _POC
+    merged["poc"] = merged["group_store"].map(_GROUP_POCS).fillna(_DEFAULT_POC).astype(int)
     merged["sample_duration_code"] = _SAMPLE_DURATION_CODE
     merged["sample_duration"] = _SAMPLE_DURATION
     merged["qualifier"] = pd.NA
@@ -161,10 +165,14 @@ def transform_env_sample(
 
     merged = merged.rename(
         columns={
-            "data_channels_value": "sample_measurement",
             "stations_tag": "site_code",
         }
     )
+    ozone_mask = merged["group_store"].astype(str).str.casefold().eq("ozone")
+    merged["sample_measurement"] = pd.to_numeric(
+        merged["data_channels_value"], errors="coerce"
+    )
+    merged.loc[ozone_mask, "sample_measurement"] /= 1000
 
     result = merged[_OUTPUT_COLUMNS].copy()
     result = result.drop_duplicates()

@@ -17,6 +17,7 @@ import pandas as pd
 
 
 from soar import config
+from soar.utils import normalize_site_codes
 
 
 def consolidate_criteria_daily_for_year(year: str, transform_dir: Path) -> pd.DataFrame:
@@ -46,6 +47,9 @@ def consolidate_criteria_daily_for_year(year: str, transform_dir: Path) -> pd.Da
     for input_file in matching_files:
         try:
             file_df = pd.read_csv(input_file)
+            file_df["_source_priority"] = (
+                0 if "aqs" in input_file.stem.casefold() else 1
+            )
             print(f"   ✓ Read {len(file_df)} records from {input_file.name}")
             dfs.append(file_df)
         except Exception as e:
@@ -63,6 +67,13 @@ def consolidate_criteria_daily_for_year(year: str, transform_dir: Path) -> pd.Da
         print(f"⚠️  All combined files are empty for year {year}")
         return pd.DataFrame()
 
+    df["site_code"] = normalize_site_codes(df["site_code"])
+    ozone = pd.to_numeric(df["parameter_code"], errors="coerce") == 44201
+    aqs_ozone_dates = set(
+        df.loc[ozone & (df["_source_priority"] == 0), ["site_code", "date_local"]]
+        .itertuples(index=False, name=None)
+    )
+
     # Filter only valid records (validity_indicator == 'Y')
     # This excludes invalid sensor readings including negative values from Envista
     df = df[df['validity_indicator'] == 'Y'].copy()
@@ -70,6 +81,17 @@ def consolidate_criteria_daily_for_year(year: str, transform_dir: Path) -> pd.Da
     if df.empty:
         print(f"⚠️  No valid records for year {year}")
         return pd.DataFrame()
+
+    ozone = pd.to_numeric(df["parameter_code"], errors="coerce") == 44201
+    if aqs_ozone_dates:
+        ozone_envista_duplicate = ozone & (df["_source_priority"] > 0) & pd.Series(
+            [
+                key in aqs_ozone_dates
+                for key in zip(df["site_code"], df["date_local"])
+            ],
+            index=df.index,
+        )
+        df = df[~ozone_envista_duplicate].copy()
 
     # Define the required columns for fct_criteria_daily fact table
     # Geographic fields (latitude, longitude, county) are excluded as they belong in dim_sites

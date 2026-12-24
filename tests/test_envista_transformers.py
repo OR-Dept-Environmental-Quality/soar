@@ -12,12 +12,18 @@ import pandas as pd
 import pytest
 
 from soar.envista.transformers.transform_env_daily import transform_env_daily
+from soar.envista.transformers.transform_env_hourly import transform_env_sample
+from soar.envista.transformers.transform_env_ozone_daily import (
+    transform_env_ozone_daily,
+)
 from soar.envista.transformers.calculate_aqi import (
     pm25_to_aqi_old,
     pm25_to_aqi_new,
     pm25_to_aqi_with_date_check,
     calculate_aqi,
+    ozone_to_aqi,
 )
+from soar.pipelines.envista.run_env_transform import _write_combined_aqi_year
 
 
 def _pm25_catalog() -> pd.DataFrame:
@@ -96,6 +102,56 @@ class TestDateFormatStandardization:
             assert len(parts[0]) == 4, f"Year in {date} is not 4 digits"
             assert len(parts[1]) == 2, f"Month in {date} is not 2 digits"
             assert len(parts[2]) == 2, f"Day in {date} is not 2 digits"
+
+    def test_pm25_uses_sensor_poc_99(self, tmp_path):
+        input_file = tmp_path / "env_daily_pm25_2024.csv"
+        pd.DataFrame(
+            {
+                "data_datetime": ["2024-05-07T00:00:00-08:00"],
+                "data_channels_value": [5.0],
+                "data_channels_valid": [True],
+                "stationId": ["SITE001"],
+            }
+        ).to_csv(input_file, index=False)
+        monitors = pd.DataFrame(
+            {"station_id": ["SITE001"], "stations_tag": ["410000001"]}
+        )
+
+        result = transform_env_daily([input_file], monitors, _pm25_catalog())
+
+        assert result["poc"].tolist() == [99]
+
+    def test_ozone_sample_uses_aqs_identifiers_and_ppm(self, tmp_path):
+        input_file = tmp_path / "env_sample_ozone_2026.csv"
+        pd.DataFrame(
+            {
+                "data_datetime": ["2026-06-01T12:00:00-07:00"],
+                "data_channels_value": [71.0],
+                "data_channels_valid": [True],
+                "stationId": ["10"],
+            }
+        ).to_csv(input_file, index=False)
+        monitors = pd.DataFrame(
+            {"station_id": ["10"], "stations_tag": ["410050004"]}
+        )
+        catalog = pd.DataFrame(
+            [
+                {
+                    "group_store": "ozone",
+                    "aqs_parameter_code": "44201",
+                    "aqs_parameter": "Ozone",
+                    "aqs_method_code": "087",
+                    "aqs_method": "INSTRUMENTAL - ULTRA VIOLET ABSORPTION",
+                    "aqs_units": "Parts per million",
+                }
+            ]
+        )
+
+        result = transform_env_sample([input_file], monitors, catalog)
+
+        assert result.iloc[0]["poc"] == 1
+        assert result.iloc[0]["method_code"] == "087"
+        assert result.iloc[0]["sample_measurement"] == pytest.approx(0.071)
 
     def test_iso_timestamp_with_timezone_conversion(self, tmp_path):
         """Test that ISO timestamps in UTC are correctly converted."""
@@ -178,6 +234,12 @@ class TestAQICalculationWithDateBasedFormula:
     CUTOFF_DATE = "2024-05-06"
     OLD_FORMULA_CUTOFF = "2024-05-05"
     NEW_FORMULA_CUTOFF = "2024-05-06"
+
+    def test_ozone_aqi_uses_8_hour_breakpoints(self):
+        assert ozone_to_aqi(0.054) == 50
+        assert ozone_to_aqi(0.055) == 51
+        assert ozone_to_aqi(0.070) == 100
+        assert ozone_to_aqi(0.071) == 101
 
     def test_pm25_aqi_old_formula_low_concentration(self):
         """Test old AQI formula with low PM2.5 concentration."""
@@ -439,3 +501,57 @@ class TestDateFormatAndAQIIntegration:
 
         assert "aqi" in result.columns
         assert result["aqi"].isna().all()
+
+
+def test_transform_env_ozone_daily_calculates_max_8_hour_and_aqi():
+    times = pd.date_range("2026-06-01 00:00:00", periods=24, freq="h")
+    values = [0.040] * 24
+    for hour in range(8, 16):
+        values[hour] = 0.0809
+    hourly = pd.DataFrame(
+        {
+            "site_code": ["410050004"] * 24,
+            "date_local": times.strftime("%Y-%m-%d"),
+            "time_local": times.strftime("%H:%M"),
+            "parameter_code": ["44201"] * 24,
+            "poc": [1] * 24,
+            "parameter": ["Ozone"] * 24,
+            "sample_measurement": values,
+            "units_of_measure": ["Parts per million"] * 24,
+            "validity_indicator": ["Y"] * 24,
+            "method_code": ["087"] * 24,
+            "method": ["INSTRUMENTAL - ULTRA VIOLET ABSORPTION"] * 24,
+            "source": ["Envista"] * 24,
+        }
+    )
+
+    result = transform_env_ozone_daily(hourly)
+
+    assert len(result) == 1
+    assert result.iloc[0]["sample_duration_code"] == "W"
+    assert result.iloc[0]["first_max_value"] == pytest.approx(0.080)
+    assert result.iloc[0]["first_max_hour"] == 8
+    assert result.iloc[0]["aqi"] == 133
+
+
+def test_write_combined_aqi_year_preserves_other_pollutants(tmp_path):
+    output = tmp_path / "aqi_envista_daily_2026.csv"
+    pd.DataFrame(
+        {
+            "site_code": ["410050004"],
+            "parameter_code": ["88502"],
+            "poc": [99],
+        }
+    ).to_csv(output, index=False)
+    ozone = pd.DataFrame(
+        {
+            "site_code": ["410050004"],
+            "parameter_code": ["44201"],
+            "poc": [1],
+        }
+    )
+
+    _write_combined_aqi_year(ozone, output)
+
+    result = pd.read_csv(output, dtype={"parameter_code": str})
+    assert set(result["parameter_code"]) == {"88502", "44201"}

@@ -19,11 +19,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-
 from soar import config
 from soar.aqs.transformers.sample_hourly import transform_aqs_sample_hourly_for_year
 from soar.envista.stagers.stage_env import select_transformed_env
-
+from soar.utils import normalize_site_codes
 
 # PM2.5 parameter codes to pull from AQS sample files
 _PM25_PARAM_CODES = ["88101", "88502"]
@@ -95,6 +94,15 @@ def consolidate_pm25_hourly_for_year(
     )
 
     print(f"  [PM2.5 hourly] Selecting transformed Envista sample data for {year}...")
+    env_path = trans_sample_dir / f"env_sample_pm25_{year}.csv"
+    raw_env_path = config.RAW_ENV_SAMPLE / f"env_sample_pm25_{year}.csv"
+    if not env_path.exists() and raw_env_path.is_file():
+        print(
+            f"WARNING: Available raw Envista PM2.5 data for {year} will be omitted "
+            f"because {env_path} is missing. Run: soar run env_transform "
+            f"--bdate {year}-01-01 --edate {year}-12-31 "
+            "--group-store pm25 --service sample"
+        )
     env_df = select_transformed_env(trans_sample_dir, "sample", "pm25", year)
 
     frames = [df for df in (aqs_df, env_df) if not df.empty]
@@ -104,6 +112,12 @@ def consolidate_pm25_hourly_for_year(
         return pd.DataFrame()
 
     combined = pd.concat(frames, ignore_index=True)
+    combined["site_code"] = normalize_site_codes(combined["site_code"])
+    combined["parameter_code"] = (
+        pd.to_numeric(combined["parameter_code"], errors="raise")
+        .astype("Int64")
+        .astype("string")
+    )
 
     if combined.empty:
         return pd.DataFrame()

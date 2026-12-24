@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from dotenv import dotenv_values, find_dotenv
+
 try:
     import tomllib
 except ModuleNotFoundError:  # Python 3.9 and 3.10
@@ -44,6 +46,8 @@ class Settings:
     ) -> Settings:
         env = os.environ if environ is None else environ
         overrides = overrides or {}
+        dotenv_path = find_dotenv(usecwd=True) if environ is None else ""
+        dotenv = dotenv_values(dotenv_path) if dotenv_path else {}
         path = config_path if config_path is not None else Path.cwd() / "soar.toml"
         values = {}
         if path.exists():
@@ -63,7 +67,8 @@ class Settings:
             return values.get(name, default)
 
         default_output = Path(env.get("USERPROFILE") or str(Path.home())) / "soar_output"
-        output = Path(str(choose("output_root", ("SOAR_OUTPUT_ROOT", "OUTPUT_ROOT", "DATAREPO_ROOT"), default_output))).expanduser().resolve()
+        dotenv_output = dotenv.get("DATAREPO_ROOT") or default_output
+        output = Path(str(choose("output_root", ("SOAR_OUTPUT_ROOT", "OUTPUT_ROOT", "DATAREPO_ROOT"), dotenv_output))).expanduser().resolve()
         input_root = Path(str(choose("input_root", ("SOAR_INPUT_ROOT", "INPUT_ROOT"), output))).expanduser().resolve()
         shared = choose("shared_root", ("SOAR_SHARED_ROOT", "SHARED_ROOT"), None)
         shared_root = Path(str(shared)).expanduser().resolve() if shared else None

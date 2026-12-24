@@ -12,7 +12,8 @@ from .calculate_aqi import calculate_aqi
 import pandas as pd
 
 # Default fixed field values that align Envista data with AQS parameter conventions
-_POC = 999
+_DEFAULT_POC = 999
+_GROUP_POCS = {"pm25": 99}
 _SAMPLE_DURATION_CODE = "X"
 _SAMPLE_DURATION = "24-HR BLK AVG"
 _EVENT_TYPE = pd.NA
@@ -92,6 +93,7 @@ def transform_env_daily(raw_daily_files: list[Path], unique_monitors: pd.DataFra
     if combined.empty:
         return pd.DataFrame()
 
+    combined["stationId"] = combined["stationId"].astype(str)
     pollutant_lookup = {}
     if not pollutant_catalog.empty:
         catalog = pollutant_catalog[
@@ -112,6 +114,8 @@ def transform_env_daily(raw_daily_files: list[Path], unique_monitors: pd.DataFra
     if combined.empty:
         return pd.DataFrame()
 
+    unique_monitors = unique_monitors.copy()
+    unique_monitors["station_id"] = unique_monitors["station_id"].astype(str)
     merged = pd.merge(
         combined,
         unique_monitors[["station_id", "stations_tag"]],
@@ -154,7 +158,7 @@ def transform_env_daily(raw_daily_files: list[Path], unique_monitors: pd.DataFra
         {True: "Y", False: "N", "True": "Y", "False": "N", 1: "Y", 0: "N"}
     )
 
-    merged["poc"] = _POC
+    merged["poc"] = merged["group_store"].map(_GROUP_POCS).fillna(_DEFAULT_POC).astype(int)
     merged["sample_duration_code"] = _SAMPLE_DURATION_CODE
     merged["sample_duration"] = _SAMPLE_DURATION
     merged["qualifier"] = pd.NA

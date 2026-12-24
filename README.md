@@ -61,7 +61,8 @@ existing `input_root` and `output_root` folders, the dates, and (if applicable)
 `shared_root`. The default output is `%USERPROFILE%\soar_output`, and input
 defaults to output. Create the folders before running a pipeline.
 
-Precedence is command-line flags, environment, `soar.toml`, then defaults.
+Precedence is command-line flags, environment, `soar.toml`, then `.env`
+for `DATAREPO_ROOT`, followed by defaults.
 Environment names are `SOAR_INPUT_ROOT`, `SOAR_OUTPUT_ROOT`, `SOAR_SHARED_ROOT`,
 `SOAR_BDATE`, `SOAR_EDATE`, and `SOAR_PUBLISH`. `DATAREPO_ROOT` remains an
 alias for **output**; input defaults to output unless separately configured.
@@ -78,12 +79,13 @@ or `publish = true` in `soar.toml`. Real access control is enforced by shared
 folder permissions. Use `--no-publish` to override a publishing environment or
 TOML setting. Extraction requires identical input and output roots.
 
-Keep only credentials in `.env`: `AQS_KEY` and, if used, `ENV_USER`,
-`ENV_KEY`, and `CENSUS_API_KEY`. Other `.env` values are ignored. Set non-secret
-`AQS_EMAIL`, `STATE_CODE`, and, for Envista extraction, `ENV_URL` as
-environment variables.
-Existing non-secret `.env` values must be moved to `soar.toml` or the
-environment. Method and tuning settings remain environment variables for now.
+Keep `AQS_EMAIL`, `AQS_KEY` and, if used, `ENV_USER`, `ENV_KEY`, and
+`CENSUS_API_KEY` private in `.env` or environment variables. `.env` also
+supports `DATAREPO_ROOT` and `STATE_CODE`; explicit environment variables
+override them. Set `ENV_URL`, dates, and method and tuning settings in the
+environment or, for dates, `soar.toml`. Other `.env` settings are ignored.
+Never commit private `.env` files, credentials, or email addresses; ignore rules
+do not prevent force-adding files or placing secrets elsewhere.
 
 ### 5. First-Time Test
 

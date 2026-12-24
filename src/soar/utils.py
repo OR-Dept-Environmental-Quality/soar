@@ -14,6 +14,17 @@ from typing import Dict
 import pandas as pd
 
 
+def normalize_site_codes(values: pd.Series) -> pd.Series:
+    """Return canonical nine-digit Oregon site codes where values are numeric."""
+    normalized = values.astype("string").str.strip()
+    numeric = pd.to_numeric(normalized, errors="coerce")
+    mask = numeric.notna()
+    normalized.loc[mask] = (
+        numeric.loc[mask].astype("Int64").astype("string").str.zfill(9)
+    )
+    return normalized
+
+
 def load_parameter_groups(csv_path: str | Path = OPS_DIR / "dimPollutant.csv") -> Dict[str, str]:
     """Load parameter code to group_store mapping from pollutant dimension table.
 

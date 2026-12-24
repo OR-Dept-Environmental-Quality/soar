@@ -26,6 +26,7 @@ import pandas as pd
 
 
 from soar import config
+from soar.utils import normalize_site_codes
 
 
 # Ozone NAAQS standard (ppm)
@@ -61,6 +62,7 @@ def _load_criteria_daily(staged_dir: Path, end_year: int) -> pd.DataFrame:
             print(f"   ⚠️  {f.name} not found, skipping")
             continue
         df = pd.read_csv(f)
+        df["site_code"] = normalize_site_codes(df["site_code"])
         frames.append(df)
     if not frames:
         return pd.DataFrame()

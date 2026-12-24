@@ -98,19 +98,96 @@ def test_cli_blocks_extract_and_shared_output_before_pipeline_runs(tmp_path):
     assert list(output.iterdir()) == []
 
 
-def test_dotenv_does_not_supply_roots_or_dates(tmp_path):
+def test_dotenv_supplies_legacy_root_and_aqs_settings_but_not_dates(tmp_path):
     (tmp_path / ".env").write_text(
-        "DATAREPO_ROOT=should-not-be-used\nBDATE=1999-01-01\nAQS_KEY=secret\n",
+        f"DATAREPO_ROOT={tmp_path / 'data'}\n"
+        "STATE_CODE=41\nAQS_EMAIL=private-identifier\n"
+        "BDATE=1999-01-01\nAQS_KEY=private-key\n",
         encoding="utf-8",
     )
     env = {key: value for key, value in os.environ.items() if key not in {
         "DATAREPO_ROOT", "SOAR_OUTPUT_ROOT", "OUTPUT_ROOT", "SOAR_INPUT_ROOT",
-        "INPUT_ROOT", "BDATE", "SOAR_BDATE", "AQS_KEY", "PYTHONPATH",
+        "INPUT_ROOT", "SOAR_SHARED_ROOT", "SHARED_ROOT", "BDATE", "SOAR_BDATE",
+        "AQS_EMAIL", "AQS_KEY", "STATE_CODE", "PYTHONPATH",
     }}
-    env["USERPROFILE"] = str(tmp_path)
-    code = "from soar import config; assert config.ROOT.name == 'soar_output'; assert config.BDATE.year == 2005; assert config.AQS_KEY == 'secret'"
+    code = (
+        "from soar import config; "
+        "assert config.ROOT.name == 'data'; "
+        "assert config.INPUT_ROOT == config.ROOT; "
+        "assert config.BDATE.year == 2005; "
+        "assert config.STATE == '41'; "
+        "assert config.AQS_EMAIL == 'private-identifier'; "
+        "assert config.AQS_KEY == 'private-key'"
+    )
     result = subprocess.run([sys.executable, "-c", code], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_dotenv_settings_respect_environment_and_toml_precedence(tmp_path):
+    (tmp_path / ".env").write_text(
+        "DATAREPO_ROOT=dotenv-data\nSTATE_CODE=41\nAQS_EMAIL=dotenv-identifier\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "soar.toml").write_text('output_root = "toml-data"\n', encoding="utf-8")
+    env = dict(os.environ)
+    for key in (
+        "DATAREPO_ROOT", "SOAR_OUTPUT_ROOT", "OUTPUT_ROOT", "SOAR_INPUT_ROOT",
+        "INPUT_ROOT", "SOAR_SHARED_ROOT", "SHARED_ROOT", "AQS_EMAIL", "STATE_CODE",
+    ):
+        env.pop(key, None)
+    code = (
+        "from soar import config; "
+        "from soar.settings import Settings; "
+        "assert config.ROOT.name == 'toml-data'; "
+        "assert config.STATE == '42'; "
+        "assert config.AQS_EMAIL == 'environment-identifier'; "
+        "import os; os.environ['DATAREPO_ROOT'] = 'environment-data'; "
+        "assert Settings.load().output_root.name == 'environment-data'; "
+        "assert Settings.load({'output_root': 'cli-data'}).output_root.name == 'cli-data'"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=tmp_path,
+        env={**env, "STATE_CODE": "42", "AQS_EMAIL": "environment-identifier"},
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_cli_reads_dotenv_data_root_before_loading_pipeline(tmp_path):
+    data = tmp_path / "data"
+    raw = data / "raw" / "aqs" / "daily"
+    raw.mkdir(parents=True)
+    (raw / "aqs_daily_pm25_2021.csv").write_text(
+        "state_code,county_code,site_number,date_local,aqi\n"
+        "41,51,80,2021-01-01,42\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").write_text(f"DATAREPO_ROOT={data}\n", encoding="utf-8")
+    env = dict(os.environ)
+    for key in (
+        "DATAREPO_ROOT", "SOAR_OUTPUT_ROOT", "OUTPUT_ROOT", "SOAR_INPUT_ROOT",
+        "INPUT_ROOT", "SOAR_SHARED_ROOT", "SHARED_ROOT", "SOAR_PUBLISH",
+    ):
+        env.pop(key, None)
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "soar", "run", "aqi_daily_transform",
+            "--bdate", "2021-01-01", "--edate", "2021-12-31",
+        ],
+        cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    assert (data / "transform" / "aqi" / "aqi_aqs_daily_2021.csv").is_file()
+
+    blocked = subprocess.run(
+        [
+            sys.executable, "-m", "soar", "run", "aqi_daily_transform",
+            "--shared-root", str(data),
+        ],
+        cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8",
+    )
+    assert blocked.returncode != 0
+    assert "use --publish" in blocked.stderr
 
 
 @pytest.mark.parametrize("existing", [None, "from-environment"])

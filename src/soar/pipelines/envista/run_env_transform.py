@@ -19,6 +19,9 @@ import pandas as pd
 from soar import config
 from soar.envista.transformers.transform_env_daily import transform_env_daily_for_year
 from soar.envista.transformers.transform_env_hourly import transform_env_sample_for_year
+from soar.envista.transformers.transform_env_ozone_daily import (
+    transform_env_ozone_daily,
+)
 from soar.loaders.filesystem import write_csv
 
 
@@ -49,6 +52,28 @@ def _load_envista_pollutant_data() -> pd.DataFrame:
         "Envista pollutant catalog is missing required columns: "
         f"{', '.join(missing_columns)}"
     )
+
+
+def _write_combined_aqi_year(
+    transformed: pd.DataFrame, output_path: Path
+) -> None:
+    """Replace the same pollutants in an AQI file without erasing others."""
+    combined = transformed
+    if output_path.exists():
+        existing = pd.read_csv(output_path, dtype={"parameter_code": str})
+        new_codes = set(
+            pd.to_numeric(transformed["parameter_code"], errors="coerce")
+            .dropna()
+            .astype(int)
+        )
+        existing_codes = pd.to_numeric(existing["parameter_code"], errors="coerce")
+        combined = pd.concat(
+            [existing[~existing_codes.isin(new_codes)], transformed],
+            ignore_index=True,
+        )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    write_csv(combined, output_path)
+
 
 def _parse_requested_filters(argv: list[str] | None = None) -> tuple[list[str] | None, list[str]]:
     """Return selected group_store values and services from CLI args or env."""
@@ -196,7 +221,7 @@ def run(argv: list[str] | None = None) -> None:
 
                 if(group_store == "pm25"):
                     aqi_output_path = trans_aqi_dir / f"aqi_envista_daily_{year_str}.csv"
-                    write_csv(transform_daily_df, aqi_output_path)
+                    _write_combined_aqi_year(transform_daily_df, aqi_output_path)
                     print(f"Wrote {len(transform_daily_df)} AQI records to {aqi_output_path}")
                 else:
                     daily_output_path = trans_daily_dir / f"envista_daily_{group_store}_{year_str}.csv"
@@ -236,6 +261,20 @@ def run(argv: list[str] | None = None) -> None:
                 sample_output_path = trans_sample_dir / f"env_sample_{group_store}_{year_str}.csv"
                 write_csv(transform_sample_df, sample_output_path)
                 print(f"Wrote {len(transform_sample_df)} sample records to {sample_output_path}")
+
+                if group_store.casefold() == "ozone":
+                    ozone_daily_df = transform_env_ozone_daily(transform_sample_df)
+                    if ozone_daily_df.empty:
+                        print(f"No ozone 8-hour data calculated for year {year_str}")
+                        continue
+                    aqi_output_path = (
+                        trans_aqi_dir / f"aqi_envista_daily_{year_str}.csv"
+                    )
+                    _write_combined_aqi_year(ozone_daily_df, aqi_output_path)
+                    print(
+                        f"Wrote {len(ozone_daily_df)} ozone AQI records to "
+                        f"{aqi_output_path}"
+                    )
 
                 years_processed += 1
                 total_records += len(transform_sample_df)

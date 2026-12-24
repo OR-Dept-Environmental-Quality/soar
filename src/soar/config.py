@@ -20,7 +20,7 @@ _dotenv_path = find_dotenv(usecwd=True)
 if _dotenv_path:
     for _name, _value in dotenv_values(_dotenv_path).items():
         if (
-            _name in {"AQS_KEY", "ENV_USER", "ENV_KEY", "CENSUS_API_KEY"}
+            _name in {"AQS_EMAIL", "AQS_KEY", "STATE_CODE", "ENV_USER", "ENV_KEY", "CENSUS_API_KEY"}
             and _value is not None
         ):
             os.environ.setdefault(_name, _value)

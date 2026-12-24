@@ -18,6 +18,27 @@ import pandas as pd
 
 
 from soar import config
+from soar.utils import normalize_site_codes
+
+
+AQI_OUTPUT_COLUMNS = [
+    "site_code",
+    "date_local",
+    "event_type",
+    "aqi",
+    "aqi_category",
+    "ozone_poc",
+    "ozone_observation_percent",
+    "ozone_validity_indicator",
+    "ozone_aqi",
+    "pm25_poc",
+    "pm25_observation_percent",
+    "pm25_validity_indicator",
+    "pm25_aqi",
+    "pm25_wildfire_tag",
+    "hms_smoke_tag",
+    "smoke_level",
+]
 
 
 def load_aqi_categories() -> pd.DataFrame:
@@ -52,6 +73,64 @@ def get_aqi_category(aqi_value: float, categories_df: pd.DataFrame) -> str | Non
     return None  # Should not happen with valid categories
 
 
+def add_hms_smoke_tags(
+    daily: pd.DataFrame, year: str, staged_dir: Path, *, pm25_column: str = "pm25_aqi"
+) -> pd.DataFrame:
+    """Enrich PM2.5 days with HMS observations, preserving unknown coverage."""
+    result = daily.drop(columns=["smoke_level", "hms_smoke_tag"], errors="ignore").copy()
+    output_columns = [*result.columns, "hms_smoke_tag", "smoke_level"]
+    result["site_code"] = normalize_site_codes(result["site_code"])
+    result["date_local"] = pd.to_datetime(
+        result["date_local"], format="mixed", errors="raise"
+    ).dt.strftime("%Y-%m-%d")
+    smoke_path = staged_dir / "hms" / f"hms_smoke_{year}.csv"
+    if not smoke_path.is_file():
+        print(f"WARNING: HMS smoke file unavailable: {smoke_path}; smoke status is unknown.")
+        result["smoke_level"] = pd.NA
+        result["hms_smoke_tag"] = pd.Series(pd.NA, index=result.index, dtype="boolean")
+        return result[output_columns]
+
+    keys = ["site_code", "date_local"]
+    smoke = pd.read_csv(
+        smoke_path, dtype={"site_code": "string"}, usecols=keys + ["smoke_level"]
+    )
+    smoke["site_code"] = normalize_site_codes(smoke["site_code"])
+    smoke["date_local"] = pd.to_datetime(
+        smoke["date_local"], format="mixed", errors="raise"
+    ).dt.strftime("%Y-%m-%d")
+    if smoke[keys + ["smoke_level"]].isna().any().any():
+        raise ValueError(f"HMS smoke file contains missing keys or smoke levels: {smoke_path}")
+    result = result.merge(smoke, on=keys, how="left", validate="many_to_one", sort=False)
+    has_pm25 = pd.to_numeric(result[pm25_column], errors="raise").notna()
+    result["smoke_level"] = result["smoke_level"].where(has_pm25)
+    result["hms_smoke_tag"] = result["smoke_level"].notna().astype("boolean")
+    coverage_path = staged_dir.parent / "transform" / "hms" / f"coverage_{year}.csv"
+    if coverage_path.is_file():
+        coverage = pd.read_csv(
+            coverage_path,
+            dtype={"site_code": "string", "coverage_complete": "boolean"},
+            usecols=keys + ["coverage_complete"],
+        )
+        coverage["site_code"] = normalize_site_codes(coverage["site_code"])
+        coverage["date_local"] = pd.to_datetime(
+            coverage["date_local"], format="mixed", errors="raise"
+        ).dt.strftime("%Y-%m-%d")
+        if coverage.isna().any().any():
+            raise ValueError(f"HMS coverage contains missing keys/status: {coverage_path}")
+        result = result.merge(
+            coverage, on=keys, how="left", validate="many_to_one", sort=False
+        )
+        unknown = (
+            pd.to_numeric(result[pm25_column], errors="raise").notna()
+            & ~result["coverage_complete"].fillna(False)
+            & result["smoke_level"].isna()
+        )
+        result.loc[unknown, "hms_smoke_tag"] = pd.NA
+        if unknown.any():
+            print(f"WARNING: {int(unknown.sum())} PM2.5 days have unknown HMS coverage.")
+    return result[output_columns]
+
+
 def consolidate_aqi_daily_for_year(year: str, transform_dir: Path, categories_df: pd.DataFrame) -> pd.DataFrame:
     """Consolidate AQI daily data for a specific year.
 
@@ -80,6 +159,9 @@ def consolidate_aqi_daily_for_year(year: str, transform_dir: Path, categories_df
     try:
         for input_file in input_files:
             df_temp = pd.read_csv(input_file)
+            df_temp["_source_priority"] = (
+                0 if "aqs" in Path(input_file).stem.casefold() else 1
+            )
             dfs.append(df_temp)
         df = pd.concat(dfs, ignore_index=True)
     except Exception as e:
@@ -89,6 +171,13 @@ def consolidate_aqi_daily_for_year(year: str, transform_dir: Path, categories_df
     if df.empty:
         print(f"⚠️  Empty AQI file for year {year}")
         return pd.DataFrame()
+
+    df["site_code"] = normalize_site_codes(df["site_code"])
+    ozone = pd.to_numeric(df["parameter_code"], errors="coerce") == 44201
+    aqs_ozone_dates = set(
+        df.loc[ozone & (df["_source_priority"] == 0), ["site_code", "date_local"]]
+        .itertuples(index=False, name=None)
+    )
 
     # Filter only valid records (validity_indicator == 'Y')
     df = df[df['validity_indicator'] == 'Y'].copy()
@@ -152,6 +241,20 @@ def consolidate_aqi_daily_for_year(year: str, transform_dir: Path, categories_df
 
     # For ozone, just take all (should be unique per site/date anyway)
     ozone_df = df[df['pollutant'] == 'ozone'].copy()
+    if aqs_ozone_dates:
+        ozone_df = ozone_df[
+            (ozone_df["_source_priority"] == 0)
+            | ~pd.Series(
+                [
+                    key in aqs_ozone_dates
+                    for key in zip(ozone_df["site_code"], ozone_df["date_local"])
+                ],
+                index=ozone_df.index,
+            )
+        ].copy()
+
+    if ozone_df.empty and pm25_consolidated.empty:
+        return pd.DataFrame()
 
     # Merge ozone and PM25 data into consolidated records
     # Start with all unique site_code + date_local combinations
@@ -198,22 +301,7 @@ def consolidate_aqi_daily_for_year(year: str, transform_dir: Path, categories_df
     result['aqi_category'] = result['aqi'].apply(lambda x: get_aqi_category(x, categories_df))
 
     # Select final columns in the required order
-    final_columns = [
-        'site_code',
-        'date_local',
-        'event_type',
-        'aqi',
-        'aqi_category',
-        'ozone_poc',
-        'ozone_observation_percent',
-        'ozone_validity_indicator',
-        'ozone_aqi',
-        'pm25_poc',
-        'pm25_observation_percent',
-        'pm25_validity_indicator',
-        'pm25_aqi',
-        'pm25_wildfire_tag'
-    ]
+    final_columns = AQI_OUTPUT_COLUMNS[:-2]
 
     # Ensure all columns exist (fill missing with NaN)
     for col in final_columns:
@@ -271,6 +359,15 @@ def run_consolidation():
         if consolidated_df.empty:
             print(f"⚠️  No consolidated data for year {year_str}, skipping")
             continue
+
+        consolidated_df = add_hms_smoke_tags(
+            consolidated_df, year_str, config.ROOT / "staged"
+        )
+        if consolidated_df.columns.tolist() != AQI_OUTPUT_COLUMNS:
+            raise ValueError(
+                f"AQI output schema mismatch for {year_str}: "
+                f"expected {AQI_OUTPUT_COLUMNS}, got {consolidated_df.columns.tolist()}"
+            )
 
         # Write to staged layer
         output_path = staged_dir / f"fct_aqi_daily_{year_str}.csv"
