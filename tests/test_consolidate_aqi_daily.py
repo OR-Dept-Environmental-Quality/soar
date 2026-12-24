@@ -13,10 +13,168 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from stage.consolidate_aqi_daily import (
+from soar.stage.consolidate_aqi_daily import (
+    add_hms_smoke_tags,
     get_aqi_category,
     consolidate_aqi_daily_for_year,
 )
+
+
+def test_hms_tags_normalize_keys_and_only_tag_pm25_days(tmp_path):
+    hms = tmp_path / "hms"
+    hms.mkdir()
+    pd.DataFrame({
+        "site_code": ["410510080.0", "410510080", "410510080"],
+        "date_local": ["2025/06/01", "2025-06-02", "2025-06-03"],
+        "smoke_level": ["Light", "Heavy", "Medium"],
+    }).to_csv(hms / "hms_smoke_2025.csv", index=False)
+    daily = pd.DataFrame({
+        "site_code": [410510080] * 4,
+        "date_local": pd.date_range("2025-06-01", periods=4),
+        "pm25_aqi": [0.0, np.nan, 60.0, 20.0],
+        "aqi": [0.0, 40.0, 60.0, 20.0],
+    })
+
+    result = add_hms_smoke_tags(daily, "2025", tmp_path)
+
+    assert len(result) == len(daily)
+    assert result["site_code"].tolist() == ["410510080"] * 4
+    assert result["date_local"].tolist() == [
+        "2025-06-01", "2025-06-02", "2025-06-03", "2025-06-04"
+    ]
+    assert result["hms_smoke_tag"].tolist() == [True, False, True, False]
+    assert result.loc[[0, 2], "smoke_level"].tolist() == ["Light", "Medium"]
+    assert result.loc[[1, 3], "smoke_level"].isna().all()
+    pd.testing.assert_series_equal(result["aqi"], daily["aqi"])
+    pd.testing.assert_frame_equal(
+        add_hms_smoke_tags(result, "2025", tmp_path), result
+    )
+
+
+def test_missing_hms_file_warns_and_leaves_smoke_unknown(tmp_path, capsys):
+    daily = pd.DataFrame({
+        "site_code": ["410510080", "410510080"],
+        "date_local": ["2025-06-01", "2025-06-02"],
+        "pm25_aqi": [20.0, np.nan],
+        "hms_smoke_tag": [False, True],
+        "smoke_level": [None, "Light"],
+    })
+
+    result = add_hms_smoke_tags(daily, "2025", tmp_path)
+
+    assert "HMS smoke file unavailable" in capsys.readouterr().out
+    assert result[["smoke_level", "hms_smoke_tag"]].isna().all().all()
+    assert str(result["hms_smoke_tag"].dtype) == "boolean"
+    assert result.columns.tolist() == daily.columns.tolist()
+
+
+def test_duplicate_normalized_hms_keys_fail_instead_of_multiplying_rows(tmp_path):
+    hms = tmp_path / "hms"
+    hms.mkdir()
+    pd.DataFrame({
+        "site_code": ["410510080", "410510080.0"],
+        "date_local": ["2025-06-01", "2025/06/01"],
+        "smoke_level": ["Light", "Heavy"],
+    }).to_csv(hms / "hms_smoke_2025.csv", index=False)
+    daily = pd.DataFrame({
+        "site_code": ["410510080"],
+        "date_local": ["2025-06-01"],
+        "pm25_aqi": [20.0],
+    })
+
+    with pytest.raises(pd.errors.MergeError, match="not unique"):
+        add_hms_smoke_tags(daily, "2025", tmp_path)
+
+
+def test_partial_hms_coverage_preserves_unknown_and_observed_smoke(tmp_path, capsys):
+    staged = tmp_path / "staged"
+    (staged / "hms").mkdir(parents=True)
+    coverage = tmp_path / "transform" / "hms"
+    coverage.mkdir(parents=True)
+    pd.DataFrame({
+        "site_code": ["410510080"],
+        "date_local": ["2026-06-03"],
+        "smoke_level": ["Light"],
+    }).to_csv(staged / "hms" / "hms_smoke_2026.csv", index=False)
+    pd.DataFrame({
+        "site_code": ["410510080"] * 4,
+        "date_local": pd.date_range("2026-06-01", periods=4),
+        "coverage_complete": [True, False, False, False],
+    }).to_csv(coverage / "coverage_2026.csv", index=False)
+    daily = pd.DataFrame({
+        "site_code": ["410510080"] * 5,
+        "date_local": pd.date_range("2026-06-01", periods=5),
+        "pm25_aqi": [20, 20, 20, np.nan, 20],
+    })
+
+    result = add_hms_smoke_tags(daily, "2026", staged)
+
+    assert len(result) == len(daily)
+    assert not result.loc[0, "hms_smoke_tag"]
+    assert result.loc[[1, 4], "hms_smoke_tag"].isna().all()
+    assert result.loc[2, "hms_smoke_tag"]
+    assert not result.loc[3, "hms_smoke_tag"]
+    assert "2 PM2.5 days have unknown HMS coverage" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("schema_change", [None, "missing", "extra", "reordered"])
+def test_aqi_runner_preserves_schema_before_publishing(tmp_path, monkeypatch, schema_change):
+    from soar.stage import consolidate_aqi_daily as module
+
+    expected_columns = [
+        "site_code", "date_local", "event_type", "aqi", "aqi_category",
+        "ozone_poc", "ozone_observation_percent", "ozone_validity_indicator",
+        "ozone_aqi", "pm25_poc", "pm25_observation_percent",
+        "pm25_validity_indicator", "pm25_aqi", "pm25_wildfire_tag",
+        "hms_smoke_tag", "smoke_level",
+    ]
+    (tmp_path / "transform" / "aqi").mkdir(parents=True)
+    (tmp_path / "staged" / "hms").mkdir(parents=True)
+    output = tmp_path / "staged" / "fct_aqi_daily" / "fct_aqi_daily_2025.csv"
+    output.parent.mkdir()
+    output.write_text("existing output must survive validation failure\n")
+    original_bytes = output.read_bytes()
+    pd.DataFrame({
+        "site_code": ["410510080"],
+        "date_local": ["2025-06-01"],
+        "smoke_level": ["Light"],
+    }).to_csv(tmp_path / "staged" / "hms" / "hms_smoke_2025.csv", index=False)
+    monkeypatch.setattr(module.config, "ROOT", tmp_path)
+    monkeypatch.setattr(module.config, "START_YEAR", 2025)
+    monkeypatch.setattr(module.config, "END_YEAR", 2025)
+    monkeypatch.setattr(module, "load_aqi_categories", lambda: pd.DataFrame({"x": [1]}))
+    monkeypatch.setattr(
+        module, "consolidate_aqi_daily_for_year",
+        lambda *args: pd.DataFrame({
+            "site_code": ["410510080"], "date_local": ["2025-06-01"],
+            "pm25_aqi": [20.0],
+        }).reindex(columns=expected_columns[:-2]),
+    )
+    enrich = module.add_hms_smoke_tags
+
+    def changed_schema(*args):
+        result = enrich(*args)
+        if schema_change == "missing":
+            return result.drop(columns="hms_smoke_tag")
+        if schema_change == "extra":
+            return result.assign(unexpected_column=1)
+        if schema_change == "reordered":
+            return result[result.columns[::-1]]
+        return result
+
+    monkeypatch.setattr(module, "add_hms_smoke_tags", changed_schema)
+
+    if schema_change:
+        with pytest.raises(ValueError, match="AQI output schema"):
+            module.run_consolidation()
+        assert output.read_bytes() == original_bytes
+        return
+
+    module.run_consolidation()
+    result = pd.read_csv(output)
+    assert result.columns.tolist() == expected_columns
+    assert result["smoke_level"].tolist() == ["Light"]
+    assert result["hms_smoke_tag"].tolist() == [True]
 
 
 class TestPM25PriorityHierarchy:

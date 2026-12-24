@@ -1,6 +1,6 @@
 import pandas as pd
 
-from aqs.extractors import measurements, monitors
+from soar.aqs.extractors import measurements, monitors
 
 
 def test_build_aqs_requests_splits_years():

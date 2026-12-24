@@ -48,21 +48,44 @@ python -m venv .venv
 python -m pip install -e ".[dev]"
 ```
 
-### 4. Configure Environment Variables
+### 4. Configure settings and secrets
 
-1. Make a copy of the template file and rename it to `.env`:
+Copy the settings template and edit it for your machine:
 ```powershell
-# In PowerShell
-Copy-Item env.template .env
+Copy-Item soar.example.toml soar.toml
+Copy-Item .env.template .env
 ```
 
-2. Open `.env` in your text editor and update these required values:
-   - BDATE, EDATE: Your desired date range for data extraction
-   - DATAREPO_ROOT: Path where you want to store the data (create this folder)
-   - STATE_CODE: Your state's FIPS code (41 for Oregon)
-   - AQS_EMAIL, AQS_KEY: Your EPA AQS API credentials
+`soar.toml` is read from the current directory and is not committed. Configure
+existing `input_root` and `output_root` folders, the dates, and (if applicable)
+`shared_root`. The default output is `%USERPROFILE%\soar_output`, and input
+defaults to output. Create the folders before running a pipeline.
 
-The template includes optional performance tuning parameters (commented out by default). You can uncomment and adjust these if needed for your specific use case.
+Precedence is command-line flags, environment, `soar.toml`, then `.env`
+for `DATAREPO_ROOT`, followed by defaults.
+Environment names are `SOAR_INPUT_ROOT`, `SOAR_OUTPUT_ROOT`, `SOAR_SHARED_ROOT`,
+`SOAR_BDATE`, `SOAR_EDATE`, and `SOAR_PUBLISH`. `DATAREPO_ROOT` remains an
+alias for **output**; input defaults to output unless separately configured.
+For example:
+
+```powershell
+soar run staging_all --input-root C:\data\input --output-root C:\data\output --bdate 2021-01-01 --edate 2021-12-31
+```
+
+Set `shared_root` to the actual shared data folder; there is no default and the
+guard cannot protect an unconfigured shared location. Writes into that root
+are refused unless publishing is enabled with `--publish`, `SOAR_PUBLISH=1`,
+or `publish = true` in `soar.toml`. Real access control is enforced by shared
+folder permissions. Use `--no-publish` to override a publishing environment or
+TOML setting. Extraction requires identical input and output roots.
+
+Keep `AQS_EMAIL`, `AQS_KEY` and, if used, `ENV_USER`, `ENV_KEY`, and
+`CENSUS_API_KEY` private in `.env` or environment variables. `.env` also
+supports `DATAREPO_ROOT` and `STATE_CODE`; explicit environment variables
+override them. Set `ENV_URL`, dates, and method and tuning settings in the
+environment or, for dates, `soar.toml`. Other `.env` settings are ignored.
+Never commit private `.env` files, credentials, or email addresses; ignore rules
+do not prevent force-adding files or placing secrets elsewhere.
 
 ### 5. First-Time Test
 
@@ -77,7 +100,7 @@ cd path\to\soar
 python -c "import requests, pandas, pyarrow; print('Dependencies OK')"
 
 # Verify AQS credentials (if you have them)
-python -c "import config; config.set_aqs_credentials(); print('AQS credentials OK')"
+python -c "from soar import config; config.set_aqs_credentials(); print('AQS credentials OK')"
 
 # Run the test suite
 python -m pytest -v
@@ -88,15 +111,36 @@ python -m pytest -v
 Once everything is set up, you can run the pipeline components:
 
 ```powershell
+# List every available pipeline
+soar list
+
 # Fetch monitor metadata
-python -m pipelines.aqs.run_metadata
+soar run metadata
 
 # Get monitor data
-python -m pipelines.aqs.run_monitors
+soar run monitors
 
 # Get AQS service data
-python -m pipelines.aqs.run_aqs_service
+soar run aqs_service
+
+# Transform and stage existing data without extraction
+soar run aqs_service --services transform
+soar run aqi_daily_transform
+soar run env_transform --service sample daily
+soar run staging_all
+soar run reference  # Build legislative geography; see docs/reference_data.md
 ```
+
+The installed `soar` command works from any folder; `python -m soar` is equivalent.
+Code is under `src/soar/`, and imports use `soar.*`. Operational resources are
+resolved by `soar.paths`, not the current working directory. Editable installs use
+the checkout's `ops/` and `metadata/`; wheels install resources under
+`share/soar/` in the Python environment.
+
+Existing `soar-run-*` aliases are retained. Each original script in `pipelines/`
+is a three-line shim, so commands such as
+`python -m pipelines.aqs.run_staging_all` and direct script execution still work
+when SOAR is installed.
 
 ### AQS Service Extraction: Selecting `group_store`
 
@@ -109,10 +153,10 @@ You can run only a subset of parameters by filtering on `group_store`:
 
 ```powershell
 # Run just one group_store
-python -m pipelines.aqs.run_aqs_service --group-store pm25
+soar run aqs_service --group-store pm25
 
 # Run multiple group_stores (comma-separated)
-python -m pipelines.aqs.run_aqs_service --group-store pm25,ozone
+soar run aqs_service --group-store pm25,ozone
 ```
 
 If you are running via the installed entry point (`soar-run-aqs-service`), set the filter via environment variable:
@@ -143,8 +187,8 @@ sample backfills). Use the `--services` flag to pick a subset from
 `sample`, `annual`, `daily`, `transform`:
 
 ```powershell
-python -m pipelines.aqs.run_aqs_service --services sample
-python -m pipelines.aqs.run_aqs_service --services sample,daily --group-store pm25
+soar run aqs_service --services sample
+soar run aqs_service --services sample,daily --group-store pm25
 ```
 
 When invoking the installed command (`soar-run-aqs-service`), configure
@@ -163,6 +207,9 @@ soar-run-aqs-service
 ```
 
 ## Common Issues & Solutions
+
+For offline replay and frozen-output validation without changing either data
+repository, see the [baseline checker](tools/baseline/README.md).
 
 1. **"python not found"**
    - Check if Python is in your PATH
