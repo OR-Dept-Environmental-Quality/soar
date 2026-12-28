@@ -179,15 +179,24 @@ def test_offline_reference_output_is_repeatable(
         "house": tmp_path / "house.csv",
         "senate": tmp_path / "senate.csv",
         "population": population,
+        "outline_house": None,
+        "outline_senate": None,
     }
     monkeypatch.setattr(run_reference.sources, "prepare_sources", lambda *a, **k: files)
     monkeypatch.setattr(
         run_reference.geo, "load_layers", lambda _: (house, senate, shapes)
     )
     monkeypatch.setattr(run_reference.checks, "validate_reference", lambda *a: None)
+    points = pd.DataFrame({"district_key": ["H01"], "part": [1], "point_order": [1]})
+    monkeypatch.setattr(run_reference.outline, "build_outline", lambda *a: points)
     run_reference.run(offline=True)
     output = tmp_path / "staged" / "dim_geography"
-    names = ("dim_district.csv", "dim_tract.csv", "bridge_tract_district.csv")
+    names = (
+        "dim_district.csv",
+        "dim_tract.csv",
+        "bridge_tract_district.csv",
+        "district_outline.csv",
+    )
     first = {name: (output / name).read_bytes() for name in names}
     run_reference.run(offline=True)
     assert first == {name: (output / name).read_bytes() for name in names}

@@ -17,6 +17,7 @@ PIPELINES = {
                 "aqi_daily_consolidation",
                 "aqi_daily_transform",
                 "aqs_service",
+                "bridge_point_source_district",
                 "bridge_site_district",
                 "dim_tables",
                 "fct_advisories",
