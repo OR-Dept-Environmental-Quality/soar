@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 
 from soar import config
-from soar.reference import build, checks, geo, sources
+from soar.reference import build, checks, geo, outline, sources
 from soar.settings import current
 
 
@@ -27,6 +27,9 @@ def run(*, offline=False, refresh=False):
     bridge = build.build_bridge(files, tract_table, tracts, house, senate)
     district_table = build.build_districts(house, senate, bridge)
     checks.validate_reference(tract_table, district_table, bridge, house, senate)
+    outline_table = outline.build_outline(
+        files["outline_house"], files["outline_senate"]
+    )
     geo.write_geometry(root / "geo", house, senate, tracts)
     output = config.ROOT / "staged" / "dim_geography"
     output.mkdir(parents=True, exist_ok=True)
@@ -34,6 +37,7 @@ def run(*, offline=False, refresh=False):
         ("dim_district", district_table),
         ("dim_tract", tract_table),
         ("bridge_tract_district", bridge),
+        ("district_outline", outline_table),
     ):
         table.to_csv(output / f"{name}.csv", index=False, lineterminator="\n")
         print(f"{name}: {len(table)} rows")

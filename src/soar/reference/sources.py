@@ -17,6 +17,7 @@ import requests
 from soar.paths import OPS_DIR
 
 TIGER_URL = "https://www2.census.gov/geo/tiger/TIGER2024"
+OUTLINE_URL = "https://www2.census.gov/geo/tiger/GENZ2022/shp"
 POPULATION_URL = "https://api.census.gov/data/2020/dec/pl"
 POPULATION_PARAMS = {"get": "NAME,P1_001N", "for": "tract:*", "in": "state:41"}
 GEOCORR_FORM = (
@@ -29,6 +30,12 @@ TIGER_FILES = {
     "sldl": "tl_2024_41_sldl.zip",
     "sldu": "tl_2024_41_sldu.zip",
     "tract": "tl_2024_41_tract.zip",
+}
+# Cartographic boundaries stop at the shoreline; TIGER/Line districts can extend
+# over coastal water, which would distort the map outline.
+OUTLINE_FILES = {
+    "outline_house": "cb_2022_41_sldl_500k.zip",
+    "outline_senate": "cb_2022_41_sldu_500k.zip",
 }
 
 
@@ -57,7 +64,7 @@ def _download(url: str, path: Path, *, params: dict | None = None) -> None:
                 "Census API did not return JSON; set CENSUS_API_KEY to a valid Census API key"
             ) from exc
     elif not zipfile.is_zipfile(io.BytesIO(response.content)):
-        raise ValueError(f"TIGER download is not a valid ZIP file: {url}")
+        raise ValueError(f"Census download is not a valid ZIP file: {url}")
     path.write_bytes(response.content)
 
 
@@ -93,12 +100,14 @@ def prepare_sources(
         )
     _record(geocorr, GEOCORR_FORM, [house, senate])
     tiger = sources / "tiger_2024"
+    outline = sources / "cartographic_2022"
     population = sources / "pl94171_2020"
     files = {key: tiger / filename for key, filename in TIGER_FILES.items()}
+    files.update({key: outline / name for key, name in OUTLINE_FILES.items()})
     files.update(house=house, senate=senate, population=population / "population.json")
     missing_downloads = [
         files[key]
-        for key in ("sldl", "sldu", "tract", "population")
+        for key in (*TIGER_FILES, *OUTLINE_FILES, "population")
         if not files[key].is_file()
     ]
     if offline and missing_downloads:
@@ -107,7 +116,7 @@ def prepare_sources(
         )
     if refresh and offline:
         raise ValueError("--offline and --refresh cannot be used together")
-    for folder in (tiger, population):
+    for folder in (tiger, outline, population):
         folder.mkdir(parents=True, exist_ok=True)
     for key, filename in TIGER_FILES.items():
         if refresh or not files[key].exists():
@@ -118,6 +127,14 @@ def prepare_sources(
             f"{TIGER_URL}/{key.upper()}/{name}" for key, name in TIGER_FILES.items()
         ),
         [files[k] for k in TIGER_FILES],
+    )
+    for key, filename in OUTLINE_FILES.items():
+        if refresh or not files[key].exists():
+            _download(f"{OUTLINE_URL}/{filename}", files[key])
+    _record(
+        outline,
+        "\n".join(f"{OUTLINE_URL}/{name}" for name in OUTLINE_FILES.values()),
+        [files[k] for k in OUTLINE_FILES],
     )
     if refresh or not files["population"].exists():
         params = dict(POPULATION_PARAMS)

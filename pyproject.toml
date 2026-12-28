@@ -41,6 +41,8 @@ dependencies = [
     "requests>=2.28.0",
     "pandera>=0.15.0",
     "geopandas>=0.14.0",
+    "openpyxl>=3.1",
+    "shapely>=2.0",
     "tomli>=2; python_version < '3.11'",
 ]
 

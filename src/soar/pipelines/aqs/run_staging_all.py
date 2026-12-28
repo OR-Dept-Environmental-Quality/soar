@@ -12,6 +12,9 @@ from __future__ import annotations
 import sys
 
 from soar import config
+from soar.stage.consolidate_bridge_point_source_district import (
+    run_consolidation as run_point_source_bridge,
+)
 from soar.stage.consolidate_bridge_site_district import (
     run_consolidation as run_site_bridge,
 )
@@ -97,6 +100,14 @@ def run_all_staging():
             print(f"❌ Error in site-district bridge: {e}")
             results["bridge_site_district"] = f"❌ FAILED: {e}"
         print()
+
+    try:
+        run_point_source_bridge()
+        results["bridge_point_source_district"] = "✅ SUCCESS"
+    except Exception as e:
+        print(f"❌ Error in facility-district bridge: {e}")
+        results["bridge_point_source_district"] = f"❌ FAILED: {e}"
+    print()
 
     # 5. Run pollutant dimension staging
     print("5️⃣  Running Pollutant Dimension Staging...")
